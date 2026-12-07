@@ -2,10 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth, useSettings, useToast } from '../context/AppContext'
 
-const VIP_PKGS = [
-  { id: 'vip7', label: '7 Days VIP', kind: 'VIP', vip_days: 7, coins: 0, price: '3,000 Ks' },
-  { id: 'vip30', label: '30 Days VIP', kind: 'VIP', vip_days: 30, coins: 0, price: '10,000 Ks' },
-]
 const COIN_PKGS = [
   { id: 'c20', label: '20 Coins', kind: 'COIN', vip_days: 0, coins: 20, price: '2,000 Ks' },
   { id: 'c50', label: '50 Coins', kind: 'COIN', vip_days: 0, coins: 50, price: '4,500 Ks' },
@@ -32,6 +28,11 @@ export default function TopUp() {
   const [file, setFile] = useState(null)
   const [busy, setBusy] = useState(false)
   const [history, setHistory] = useState([])
+
+  const VIP_PKGS = [
+    { id: 'vip7', label: '7 Days VIP', kind: 'VIP', vip_days: 7, coins: 0, price: settings.vip7_price || '3,000 Ks' },
+    { id: 'vip30', label: '30 Days VIP', kind: 'VIP', vip_days: 30, coins: 0, price: settings.vip30_price || '10,000 Ks' },
+  ]
 
   const load = useCallback(async () => {
     if (!user) return
