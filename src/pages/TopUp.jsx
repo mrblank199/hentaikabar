@@ -35,7 +35,12 @@ export default function TopUp() {
 
   const load = useCallback(async () => {
     if (!user) return
-    const { data } = await supabase.from('topup_requests').select('*').eq('user_id', user.id).order('created_at', { ascending: false })
+    const { data } = await supabase
+      .from('topup_requests')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('status', 'PENDING')
+      .order('created_at', { ascending: false })
     setHistory(data || [])
   }, [user])
   useEffect(() => { load() }, [load])
@@ -102,9 +107,9 @@ export default function TopUp() {
         {!loading && !user && <p className="text-xs text-gray-400 text-center">You need to login first.</p>}
       </section>
 
-      {user && (
+      {user && history.length > 0 && (
         <section>
-          <h2 className="font-semibold mb-2">My Top-Up History</h2>
+          <h2 className="font-semibold mb-2">Pending Top-Ups</h2>
           <div className="overflow-x-auto bg-card rounded-xl">
             <table className="w-full text-sm">
               <thead className="text-gray-400 text-left"><tr><th className="p-3">Date</th><th>Package</th><th>Price</th><th>Status</th></tr></thead>
@@ -115,7 +120,6 @@ export default function TopUp() {
                     <td><span className={`pill ${stCls[h.status]}`}>{h.status}</span></td>
                   </tr>
                 ))}
-                {history.length === 0 && <tr><td colSpan="4" className="p-4 text-center text-gray-400">No history</td></tr>}
               </tbody>
             </table>
           </div>
