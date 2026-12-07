@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { useAuth, useToast } from '../context/AppContext'
+import { useAuth, useSettings, useToast } from '../context/AppContext'
 import { fmtDate, todayYangon, vipDaysLeft } from '../lib/utils'
 
 export default function Navbar() {
   const { user, profile, vip, isAdmin, openAuth, signOut, refreshProfile } = useAuth()
+  const { settings } = useSettings()
   const toast = useToast()
   const navigate = useNavigate()
   const location = useLocation()
@@ -16,6 +17,7 @@ export default function Navbar() {
 
   const q = location.pathname === '/' ? params.get('q') || '' : ''
   const checkedIn = profile?.last_checkin_date === todayYangon()
+  const checkinReward = Number(settings?.checkin_coins) || 1
 
   useEffect(() => {
     const close = (e) => {
@@ -32,10 +34,13 @@ export default function Navbar() {
 
   const checkin = async () => {
     setBusy(true)
-    const { error } = await supabase.rpc('daily_checkin')
+    const { data, error } = await supabase.rpc('daily_checkin')
     setBusy(false)
     if (error) toast.error(error.message.includes('ALREADY') ? 'Already checked in today' : error.message)
-    else toast.success('+1 Coin! See you tomorrow')
+    else {
+      const gained = data ?? checkinReward
+      toast.success(`+${gained} Coin${gained > 1 ? 's' : ''}! See you tomorrow`)
+    }
     refreshProfile()
   }
 
@@ -56,7 +61,7 @@ export default function Navbar() {
             <>
               <button onClick={checkin} disabled={checkedIn || busy}
                 className="pill bg-white/10 hover:bg-white/20 disabled:opacity-60 disabled:cursor-default">
-                {checkedIn ? 'Checked In ✓' : '📅 +1 Coin'}
+                {checkedIn ? 'Checked In ✓' : `📅 +${checkinReward} Coin${checkinReward > 1 ? 's' : ''}`}
               </button>
 
               {vip ? (
@@ -119,7 +124,7 @@ export default function Navbar() {
                       )}
                       <div className="flex justify-between">
                         <span>✅ Daily Check-in:</span>
-                        <span>{checkedIn ? 'Done' : 'Available'}</span>
+                        <span>{checkedIn ? 'Done' : `+${checkinReward} Coin${checkinReward > 1 ? 's' : ''}`}</span>
                       </div>
                     </div>
 
