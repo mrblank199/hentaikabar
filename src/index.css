@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #0A0A0F; color: #f3f4f6; font-family: 'Inter', 'Noto Sans Myanmar', system-ui, sans-serif; }
+body { line-height: 1.6; -webkit-tap-highlight-color: transparent; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee-track { display: inline-flex; white-space: nowrap; animation: marquee 25s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+@keyframes fade { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.animate-fade { animation: fade .2s ease-out; }
+
+.skeleton { background: linear-gradient(90deg, #12121A 25%, #1c1c28 50%, #12121A 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.input { @apply w-full rounded-lg bg-bg border border-white/10 px-3 py-2 text-sm outline-none focus:border-pink; }
+.btn { @apply inline-flex items-center justify-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
+.btn-red { @apply btn bg-pink hover:bg-red-700 text-white; }
+.btn-gold { @apply btn bg-gold hover:bg-amber-500 text-black; }
+.btn-ghost { @apply btn bg-white/10 hover:bg-white/20 text-white; }
+.pill { @apply rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap; }

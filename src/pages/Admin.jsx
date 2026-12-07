@@ -1,0 +1,288 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useSettings, useToast } from '../context/AppContext'
+
+const TABS = ['Manage Content', 'Top-up Requests', 'Movie Requests', 'Site & Ad Settings']
+const EMPTY = { title: '', description: '', poster_url: '', genre: '', content_type: 'MOVIE', url_480p: '', url_1080p: '', download_url: '', coin_cost: 5 }
+const EMPTY_EP = { episode_number: 1, title: '', url_480p: '', url_1080p: '', download_url: '', coin_cost: 5 }
+
+/* ---------------- Episodes manager ---------------- */
+function Episodes({ series }) {
+  const toast = useToast()
+  const [eps, setEps] = useState([])
+  const [form, setForm] = useState({ ...EMPTY_EP })
+  const [editId, setEditId] = useState(null)
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('episodes').select('*').eq('series_id', series.id).order('episode_number')
+    setEps(data || [])
+    setForm((f) => ({ ...EMPTY_EP, episode_number: (data?.length ? Math.max(...data.map((e) => e.episode_number)) : 0) + 1, coin_cost: f.coin_cost }))
+  }, [series.id])
+  useEffect(() => { load() }, [load])
+
+  const save = async (e) => {
+    e.preventDefault()
+    const payload = { ...form, series_id: series.id, episode_number: +form.episode_number, coin_cost: +form.coin_cost }
+    const q = editId ? supabase.from('episodes').update(payload).eq('id', editId) : supabase.from('episodes').insert(payload)
+    const { error } = await q
+    if (error) return toast.error(error.message)
+    toast.success('Episode saved'); setEditId(null); load()
+  }
+  const del = async (id) => {
+    if (!confirm('Delete episode?')) return
+    const { error } = await supabase.from('episodes').delete().eq('id', id)
+    if (error) toast.error(error.message); else load()
+  }
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+
+  return (
+    <div className="mt-3 border-t border-white/10 pt-3 space-y-2">
+      <p className="font-semibold text-sm">Episodes of “{series.title}”</p>
+      {eps.map((ep) => (
+        <div key={ep.id} className="flex items-center justify-between bg-bg rounded p-2 text-sm">
+          <span>EP {ep.episode_number} {ep.title && `– ${ep.title}`}</span>
+          <span className="space-x-2">
+            <button className="text-blue-400" onClick={() => { setEditId(ep.id); setForm({ ...ep }) }}>Edit</button>
+            <button className="text-red-400" onClick={() => del(ep.id)}>Delete</button>
+          </span>
+        </div>
+      ))}
+      <form onSubmit={save} className="grid grid-cols-2 gap-2">
+        <input className="input" type="number" min="1" required placeholder="Ep #" value={form.episode_number} onChange={set('episode_number')} />
+        <input className="input" placeholder="Title" value={form.title || ''} onChange={set('title')} />
+        <input className="input col-span-2" placeholder="480p URL" value={form.url_480p || ''} onChange={set('url_480p')} />
+        <input className="input col-span-2" placeholder="1080p URL" value={form.url_1080p || ''} onChange={set('url_1080p')} />
+        <input className="input" placeholder="Download URL" value={form.download_url || ''} onChange={set('download_url')} />
+        <input className="input" type="number" min="0" placeholder="Coin cost" value={form.coin_cost} onChange={set('coin_cost')} />
+        <button className="btn-red col-span-2">{editId ? 'Update Episode' : 'Add Episode'}</button>
+      </form>
+    </div>
+  )
+}
+
+/* ---------------- Content manager ---------------- */
+function ContentTab() {
+  const toast = useToast()
+  const [list, setList] = useState([])
+  const [form, setForm] = useState({ ...EMPTY })
+  const [editId, setEditId] = useState(null)
+  const [coverMode, setCoverMode] = useState('upload')
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState('')
+  const [open, setOpen] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('movies').select('*').order('created_at', { ascending: false })
+    setList(data || [])
+  }, [])
+  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (!file) return setPreview(coverMode === 'url' ? form.poster_url : '')
+    const u = URL.createObjectURL(file); setPreview(u); return () => URL.revokeObjectURL(u)
+  }, [file, coverMode, form.poster_url])
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+
+  const save = async (e) => {
+    e.preventDefault(); setBusy(true)
+    let poster_url = form.poster_url
+    if (coverMode === 'upload' && file) {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase()
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+      const up = await supabase.storage.from('posters').upload(path, file, { contentType: file.type })
+      if (up.error) { setBusy(false); return toast.error(up.error.message) }
+      poster_url = supabase.storage.from('posters').getPublicUrl(path).data.publicUrl
+    }
+    const { id, created_at, views, ...rest } = form
+    const payload = { ...rest, poster_url, coin_cost: +form.coin_cost }
+    const { error } = editId ? await supabase.from('movies').update(payload).eq('id', editId) : await supabase.from('movies').insert(payload)
+    setBusy(false)
+    if (error) return toast.error(error.message)
+    toast.success(editId ? 'Updated' : 'Created')
+    setForm({ ...EMPTY }); setEditId(null); setFile(null); load()
+  }
+  const del = async (m) => {
+    if (!confirm(`Delete “${m.title}”?`)) return
+    const { error } = await supabase.from('movies').delete().eq('id', m.id)
+    if (error) toast.error(error.message); else load()
+  }
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={save} className="bg-card rounded-xl p-4 grid grid-cols-2 gap-2">
+        <h3 className="col-span-2 font-semibold">{editId ? 'Edit' : 'Add'} Title</h3>
+        <input className="input col-span-2" required placeholder="Title" value={form.title} onChange={set('title')} />
+        <select className="input" value={form.content_type} onChange={set('content_type')}><option>MOVIE</option><option>SERIES</option></select>
+        <input className="input" type="number" min="0" placeholder="Coin cost" value={form.coin_cost} onChange={set('coin_cost')} />
+        <input className="input col-span-2" placeholder="Genres (comma separated: Action, Drama)" value={form.genre || ''} onChange={set('genre')} />
+        <textarea className="input col-span-2" rows={3} placeholder="Description" value={form.description || ''} onChange={set('description')} />
+        <div className="col-span-2">
+          <div className="flex gap-2 mb-2">
+            {[['upload', 'Upload Image'], ['url', 'Paste URL']].map(([k, l]) => (
+              <button type="button" key={k} onClick={() => setCoverMode(k)} className={`pill ${coverMode === k ? 'bg-pink' : 'bg-white/10'}`}>{l}</button>
+            ))}
+          </div>
+          {coverMode === 'upload'
+            ? <input type="file" accept="image/*" className="input" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            : <input className="input" placeholder="https://…/poster.jpg" value={form.poster_url || ''} onChange={set('poster_url')} />}
+          {(preview || form.poster_url) && <img src={preview || form.poster_url} alt="preview" className="h-32 mt-2 rounded" />}
+        </div>
+        {form.content_type === 'MOVIE' && <>
+          <input className="input col-span-2" placeholder="480p URL (mp4 / m3u8 / embed)" value={form.url_480p || ''} onChange={set('url_480p')} />
+          <input className="input col-span-2" placeholder="1080p URL" value={form.url_1080p || ''} onChange={set('url_1080p')} />
+          <input className="input col-span-2" placeholder="Download URL" value={form.download_url || ''} onChange={set('download_url')} />
+        </>}
+        <button disabled={busy} className="btn-red">{busy ? '…' : editId ? 'Update' : 'Create'}</button>
+        {editId && <button type="button" className="btn-ghost" onClick={() => { setEditId(null); setForm({ ...EMPTY }); setFile(null) }}>Cancel</button>}
+      </form>
+
+      <div className="space-y-2">
+        {list.map((m) => (
+          <div key={m.id} className="bg-card rounded-lg p-3">
+            <div className="flex items-center gap-3">
+              {m.poster_url && <img src={m.poster_url} alt="" className="h-14 w-10 object-cover rounded" />}
+              <div className="min-w-0 flex-1">
+                <p className="font-medium truncate">{m.title}</p>
+                <p className="text-xs text-gray-400">{m.content_type} • 👁️ {m.views} • <span className="select-all">{m.id}</span></p>
+              </div>
+              <div className="text-sm space-x-2 shrink-0">
+                {m.content_type === 'SERIES' && <button className="text-gold" onClick={() => setOpen(open === m.id ? null : m.id)}>Eps</button>}
+                <button className="text-blue-400" onClick={() => { setEditId(m.id); setForm({ ...EMPTY, ...m }); setFile(null); setCoverMode('url'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</button>
+                <button className="text-red-400" onClick={() => del(m)}>Del</button>
+              </div>
+            </div>
+            {open === m.id && <Episodes series={m} />}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- Top-ups ---------------- */
+function TopupTab() {
+  const toast = useToast()
+  const [list, setList] = useState([])
+  const [imgs, setImgs] = useState({})
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('topup_requests').select('*, profiles(email)').order('created_at', { ascending: false }).limit(100)
+    setList(data || [])
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const view = async (r) => {
+    const { data, error } = await supabase.storage.from('receipts').createSignedUrl(r.receipt_path, 300)
+    if (error) return toast.error(error.message)
+    setImgs((s) => ({ ...s, [r.id]: data.signedUrl }))
+  }
+  const approve = async (r) => {
+    const { error } = await supabase.rpc('approve_topup', { p_request_id: r.id })
+    if (error) toast.error(error.message); else { toast.success('Approved'); load() }
+  }
+  const reject = async (r) => {
+    const { error } = await supabase.rpc('reject_topup', { p_request_id: r.id })
+    if (error) toast.error(error.message); else { toast.info('Rejected'); load() }
+  }
+  return (
+    <div className="space-y-2">
+      {list.map((r) => (
+        <div key={r.id} className="bg-card rounded-lg p-3 text-sm">
+          <div className="flex justify-between gap-2 flex-wrap">
+            <div><p className="font-medium">{r.package_label} – {r.price}</p><p className="text-xs text-gray-400">{r.profiles?.email} • {new Date(r.created_at).toLocaleString()}</p></div>
+            <span className={`pill h-fit ${r.status === 'PENDING' ? 'bg-yellow-600' : r.status === 'APPROVED' ? 'bg-green-600' : 'bg-red-700'}`}>{r.status}</span>
+          </div>
+          <div className="mt-2 flex gap-2">
+            <button className="btn-ghost !py-1" onClick={() => view(r)}>View Receipt</button>
+            {r.status === 'PENDING' && <>
+              <button className="btn-red !py-1" onClick={() => approve(r)}>Approve</button>
+              <button className="btn-ghost !py-1" onClick={() => reject(r)}>Reject</button>
+            </>}
+          </div>
+          {imgs[r.id] && <img src={imgs[r.id]} alt="receipt" className="mt-2 max-h-96 rounded" />}
+        </div>
+      ))}
+      {list.length === 0 && <p className="text-gray-400 text-center">No requests.</p>}
+    </div>
+  )
+}
+
+/* ---------------- Movie requests ---------------- */
+function RequestsTab() {
+  const toast = useToast()
+  const [list, setList] = useState([])
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('movie_requests').select('*, profiles(email)').order('created_at', { ascending: false }).limit(100)
+    setList(data || [])
+  }, [])
+  useEffect(() => { load() }, [load])
+  const mark = async (id, status) => {
+    const { error } = await supabase.from('movie_requests').update({ status }).eq('id', id)
+    if (error) toast.error(error.message); else load()
+  }
+  return (
+    <div className="space-y-2">
+      {list.map((r) => (
+        <div key={r.id} className="bg-card rounded-lg p-3 text-sm">
+          <div className="flex justify-between gap-2">
+            <div><p className="font-medium">{r.title}</p><p className="text-xs text-gray-400">{r.profiles?.email}</p>{r.note && <p className="text-gray-300 mt-1">{r.note}</p>}</div>
+            <span className="pill h-fit bg-white/10">{r.status}</span>
+          </div>
+          {r.status === 'PENDING' && (
+            <div className="mt-2 flex gap-2">
+              <button className="btn-red !py-1" onClick={() => mark(r.id, 'COMPLETED')}>Completed</button>
+              <button className="btn-ghost !py-1" onClick={() => mark(r.id, 'REJECTED')}>Rejected</button>
+            </div>
+          )}
+        </div>
+      ))}
+      {list.length === 0 && <p className="text-gray-400 text-center">No requests.</p>}
+    </div>
+  )
+}
+
+/* ---------------- Settings ---------------- */
+const KEYS = ['marquee_text', 'popup_ad_url', 'telegram_contact', 'kpay_info', 'wave_info']
+function SettingsTab() {
+  const toast = useToast()
+  const { settings, reloadSettings } = useSettings()
+  const [vals, setVals] = useState({})
+  useEffect(() => setVals(settings), [settings])
+  const save = async (e) => {
+    e.preventDefault()
+    const rows = KEYS.map((key) => ({ key, value: (vals[key] || '').trim() }))
+    const { error } = await supabase.from('site_settings').upsert(rows)
+    if (error) return toast.error(error.message)
+    toast.success('Settings saved'); reloadSettings()
+  }
+  return (
+    <form onSubmit={save} className="bg-card rounded-xl p-4 space-y-3">
+      {KEYS.map((k) => (
+        <div key={k}>
+          <label className="text-xs text-gray-400">{k}</label>
+          <input className="input" value={vals[k] || ''} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} />
+        </div>
+      ))}
+      <p className="text-xs text-gray-500">popup_ad_url must be an https:// script URL. Leave empty to disable.</p>
+      <button className="btn-red w-full">Save Settings</button>
+    </form>
+  )
+}
+
+export default function Admin() {
+  const [tab, setTab] = useState(0)
+  return (
+    <main className="max-w-4xl mx-auto px-3 py-4 space-y-4">
+      <h1 className="text-xl font-bold">🛠️ Admin Dashboard</h1>
+      <div className="flex gap-2 overflow-x-auto no-scrollbar">
+        {TABS.map((t, i) => (
+          <button key={t} onClick={() => setTab(i)} className={`pill !py-1.5 ${tab === i ? 'bg-pink' : 'bg-white/10'}`}>{t}</button>
+        ))}
+      </div>
+      {tab === 0 && <ContentTab />}
+      {tab === 1 && <TopupTab />}
+      {tab === 2 && <RequestsTab />}
+      {tab === 3 && <SettingsTab />}
+    </main>
+  )
+}
