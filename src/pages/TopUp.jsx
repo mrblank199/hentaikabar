@@ -2,11 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth, useSettings, useToast } from '../context/AppContext'
 
-const COIN_PKGS = [
-  { id: 'c20', label: '20 Coins', kind: 'COIN', vip_days: 0, coins: 20, price: '2,000 Ks' },
-  { id: 'c50', label: '50 Coins', kind: 'COIN', vip_days: 0, coins: 50, price: '4,500 Ks' },
-  { id: 'c100', label: '100 Coins', kind: 'COIN', vip_days: 0, coins: 100, price: '8,000 Ks' },
-]
 const stCls = { PENDING: 'bg-yellow-600', APPROVED: 'bg-green-600', REJECTED: 'bg-red-700' }
 
 function CopyRow({ label, value }) {
@@ -32,6 +27,11 @@ export default function TopUp() {
   const VIP_PKGS = [
     { id: 'vip7', label: '7 Days VIP', kind: 'VIP', vip_days: 7, coins: 0, price: settings.vip7_price || '3,000 Ks' },
     { id: 'vip30', label: '30 Days VIP', kind: 'VIP', vip_days: 30, coins: 0, price: settings.vip30_price || '10,000 Ks' },
+  ]
+  const COIN_PKGS = [
+    { id: 'c20', label: '20 Coins', kind: 'COIN', vip_days: 0, coins: 20, price: settings.coin20_price || '2,000 Ks' },
+    { id: 'c50', label: '50 Coins', kind: 'COIN', vip_days: 0, coins: 50, price: settings.coin50_price || '4,500 Ks' },
+    { id: 'c100', label: '100 Coins', kind: 'COIN', vip_days: 0, coins: 100, price: settings.coin100_price || '8,000 Ks' },
   ]
 
   const load = useCallback(async () => {
