@@ -14,12 +14,17 @@ export default function RequestPage() {
 
   const load = useCallback(async () => {
     if (!user) return
-    const { data } = await supabase.from('movie_requests').select('*').eq('user_id', user.id).order('created_at', { ascending: false })
+    const { data } = await supabase
+      .from('movie_requests')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('status', 'PENDING')
+      .order('created_at', { ascending: false })
     setList(data || [])
   }, [user])
   useEffect(() => { load() }, [load])
 
-  const pending = list.filter((r) => r.status === 'PENDING').length
+  const pending = list.length
 
   const submit = async (e) => {
     e.preventDefault()
@@ -59,7 +64,7 @@ export default function RequestPage() {
             <span className={`pill ${badge[r.status]}`}>{r.status}</span>
           </div>
         ))}
-        {list.length === 0 && <p className="text-center text-gray-400">No requests yet.</p>}
+        {list.length === 0 && <p className="text-center text-gray-400">No pending requests.</p>}
       </div>
     </main>
   )
