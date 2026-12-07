@@ -1,19 +1,29 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth, useToast } from '../context/AppContext'
 import { fmtDate, todayYangon, vipDaysLeft } from '../lib/utils'
 
 export default function Navbar() {
-  const { user, profile, vip, openAuth, signOut, refreshProfile } = useAuth()
+  const { user, profile, vip, isAdmin, openAuth, signOut, refreshProfile } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
-  const [showExp, setShowExp] = useState(false)
+  const [showProfile, setShowProfile] = useState(false)
   const [busy, setBusy] = useState(false)
+  const menuRef = useRef(null)
+
   const q = location.pathname === '/' ? params.get('q') || '' : ''
   const checkedIn = profile?.last_checkin_date === todayYangon()
+
+  useEffect(() => {
+    const close = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setShowProfile(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [])
 
   const onSearch = (v) => {
     if (location.pathname !== '/') navigate(v ? `/?q=${encodeURIComponent(v)}` : '/')
@@ -48,24 +58,92 @@ export default function Navbar() {
                 className="pill bg-white/10 hover:bg-white/20 disabled:opacity-60 disabled:cursor-default">
                 {checkedIn ? 'Checked In ✓' : '📅 +1 Coin'}
               </button>
+
               {vip ? (
-                <button className="pill bg-gold/20 text-gold border border-gold/40 relative"
-                  title={`Expires ${fmtDate(profile.vip_expires_at)}`}
-                  onClick={() => setShowExp((s) => !s)} onMouseEnter={() => setShowExp(true)} onMouseLeave={() => setShowExp(false)}>
-                  👑 VIP • {vipDaysLeft(profile)}d left
-                  {showExp && (
-                    <span className="absolute right-0 top-full mt-2 whitespace-nowrap rounded bg-card border border-gold/40 px-3 py-1 text-white">
-                      Expires: {fmtDate(profile.vip_expires_at)}
-                    </span>
-                  )}
-                </button>
+                <span className="pill bg-gold/20 text-gold border border-gold/40">
+                  👑 {vipDaysLeft(profile)}d
+                </span>
               ) : (
-                <Link to="/topup" className="pill bg-gold text-black font-bold">Upgrade VIP</Link>
+                <Link to="/topup" className="pill bg-gold text-black font-bold">VIP</Link>
               )}
-              <Link to="/topup" className="pill bg-gold/15 text-gold font-semibold">🪙 {profile?.coins ?? 0}</Link>
-              <button onClick={signOut} className="pill bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30">
-                Logout
-              </button>
+
+              <Link to="/topup" className="pill bg-gold/15 text-gold font-semibold">
+                🪙 {profile?.coins ?? 0}
+              </Link>
+
+              {/* Profile Dropdown */}
+              <div className="relative" ref={menuRef}>
+                <button
+                  onClick={() => setShowProfile((s) => !s)}
+                  className="pill bg-white/10 hover:bg-white/20 flex items-center gap-1.5 font-medium"
+                >
+                  <span>👤</span>
+                  <span className="hidden sm:inline max-w-[110px] truncate">
+                    {user.email?.split('@')[0]}
+                  </span>
+                </button>
+
+                {showProfile && (
+                  <div className="absolute right-0 top-full mt-2 w-64 rounded-xl bg-zinc-900 border border-white/15 shadow-2xl p-4 text-xs space-y-3 z-50">
+                    <div className="border-b border-white/10 pb-2.5">
+                      <p className="text-gray-400 text-[11px]">Signed in as</p>
+                      <p className="font-semibold text-white truncate mt-0.5">{user.email}</p>
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        {isAdmin && (
+                          <span className="px-2 py-0.5 rounded bg-pink/20 text-pink border border-pink/40 text-[10px] font-bold">
+                            🛠️ ADMIN
+                          </span>
+                        )}
+                        {vip ? (
+                          <span className="px-2 py-0.5 rounded bg-gold/20 text-gold border border-gold/40 text-[10px] font-bold">
+                            👑 VIP ({vipDaysLeft(profile)}d left)
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-white/10 text-gray-300 text-[10px]">
+                            Free Member
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 text-gray-300">
+                      <div className="flex justify-between">
+                        <span>🪙 Coins Balance:</span>
+                        <span className="font-bold text-gold">{profile?.coins ?? 0}</span>
+                      </div>
+                      {vip && profile?.vip_expires_at && (
+                        <div className="flex justify-between">
+                          <span>📅 VIP Expires:</span>
+                          <span className="text-white">{fmtDate(profile.vip_expires_at)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span>✅ Daily Check-in:</span>
+                        <span>{checkedIn ? 'Done' : 'Available'}</span>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-white/10 flex flex-col gap-2">
+                      <Link
+                        to="/topup"
+                        onClick={() => setShowProfile(false)}
+                        className="w-full py-1.5 rounded-lg bg-gold/20 text-gold hover:bg-gold/30 text-center font-semibold"
+                      >
+                        {vip ? 'Extend VIP / Buy Coins' : 'Upgrade VIP / Buy Coins'}
+                      </Link>
+                      <button
+                        onClick={() => {
+                          setShowProfile(false)
+                          signOut()
+                        }}
+                        className="w-full py-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30 font-semibold"
+                      >
+                        Logout
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <>
