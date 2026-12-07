@@ -63,7 +63,9 @@ export default function Navbar() {
                 <Link to="/topup" className="pill bg-gold text-black font-bold">Upgrade VIP</Link>
               )}
               <Link to="/topup" className="pill bg-gold/15 text-gold font-semibold">🪙 {profile?.coins ?? 0}</Link>
-              <button onClick={signOut} className="hidden sm:block text-gray-400 hover:text-white">Logout</button>
+              <button onClick={signOut} className="pill bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30">
+                Logout
+              </button>
             </>
           ) : (
             <>
