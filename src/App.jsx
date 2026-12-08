@@ -7,6 +7,8 @@ import PopUpAd from './components/PopUpAd'
 import TelegramButton from './components/TelegramButton'
 import AuthModal from './components/AuthModal'
 import Home from './pages/Home'
+import Browse from './pages/Browse'
+import Genres from './pages/Genres'
 import { useAuth } from './context/AppContext'
 
 const Watch = lazy(() => import('./pages/Watch'))
@@ -25,26 +27,23 @@ function AdminRoute({ children }) {
 export default function App() {
   const { vip, loading, user, profile } = useAuth()
   const isCheckingVip = loading || Boolean(user && !profile)
-
-  return (
-    <div className="min-h-screen bg-bg pb-24 md:pb-8">
-      <Navbar />
-      <Marquee />
-      <Suspense fallback={<div className="p-10 text-center text-gray-400">Loading…</div>}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/watch/:id" element={<Watch />} />
-          <Route path="/watchlist" element={<Watchlist />} />
-          <Route path="/request" element={<RequestPage />} />
-          <Route path="/topup" element={<TopUp />} />
-          <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
-      <BottomNav />
-      <TelegramButton />
-      {!isCheckingVip && !vip && <PopUpAd isVip={vip} loading={isCheckingVip} />}
-      <AuthModal />
-    </div>
-  )
+  return <div className="min-h-screen bg-bg pb-24 md:pb-8">
+    <Navbar /><Marquee />
+    <Suspense fallback={<div className="p-10 text-center text-gray-400">Loading…</div>}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/browse" element={<Browse />} />
+        <Route path="/genres" element={<Genres />} />
+        <Route path="/watch/:id" element={<Watch />} />
+        <Route path="/watchlist" element={<Watchlist />} />
+        <Route path="/request" element={<RequestPage />} />
+        <Route path="/topup" element={<TopUp />} />
+        <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+    <BottomNav /><TelegramButton />
+    {!isCheckingVip && !vip && <PopUpAd isVip={vip} loading={isCheckingVip} />}
+    <AuthModal />
+  </div>
 }

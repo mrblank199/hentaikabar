@@ -87,16 +87,43 @@ export default function Home() {
         </section>
       )}
 
-      <section>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar mb-4 touch-pan-x">
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div><p className="text-[10px] uppercase tracking-[.22em] text-pink font-bold">Find your vibe</p><h2 className="font-bold text-lg">Browse by Genre</h2></div>
+          <Link to="/genres" className="text-xs text-pink hover:text-white">All genres →</Link>
+        </div>
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 touch-pan-x">
           {dynamicGenres.map((g) => (
             <button key={g} onClick={() => setGenre(g)} className={`pill border ${genre === g ? 'bg-pink text-white border-pink' : 'border-white/15 text-gray-300'}`}>{g}</button>
           ))}
         </div>
+      </section>
+
+      {!q && <>
+        <section className="space-y-3">
+          <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-pink font-bold">Fresh drops</p><h2 className="text-lg font-bold">Latest Releases</h2></div><Link to="/browse?sort=newest" className="text-xs text-pink">See all →</Link></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            {!movies ? Array.from({length:5},(_,i)=><CardSkeleton key={i}/>) : [...filtered].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10).map(m=><MovieCard key={m.id} movie={m}/>)}
+          </div>
+        </section>
+        <section className="space-y-3">
+          <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-gold font-bold">Most watched</p><h2 className="text-lg font-bold">Trending Now</h2></div><Link to="/browse?sort=trending" className="text-xs text-pink">See all →</Link></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            {!movies ? Array.from({length:5},(_,i)=><CardSkeleton key={i}/>) : [...filtered].sort((a,b)=>(b.views||0)-(a.views||0)).slice(0,10).map(m=><MovieCard key={m.id} movie={m}/>)}
+          </div>
+        </section>
+        <section className="space-y-3">
+          <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-blue-400 font-bold">Long-form stories</p><h2 className="text-lg font-bold">Series</h2></div><Link to="/browse?type=series" className="text-xs text-pink">See all →</Link></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            {!movies ? Array.from({length:5},(_,i)=><CardSkeleton key={i}/>) : filtered.filter(m=>m.content_type==='SERIES').slice(0,10).map(m=><MovieCard key={m.id} movie={m}/>)}
+          </div>
+        </section>
+      </>}
+
+      <section className="space-y-3">
+        <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-pink font-bold">{q ? 'Search results' : 'Full collection'}</p><h2 className="text-lg font-bold">{q ? 'Matching Titles' : 'Browse All Titles'}</h2></div><Link to="/browse" className="text-xs text-pink">Advanced filters →</Link></div>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          {!movies
-            ? Array.from({ length: 10 }).map((_, i) => <CardSkeleton key={i} />)
-            : filtered.map((m) => <MovieCard key={m.id} movie={m} />)}
+          {!movies ? Array.from({ length: 10 }).map((_, i) => <CardSkeleton key={i} />) : filtered.map((m) => <MovieCard key={m.id} movie={m} />)}
         </div>
         {movies && filtered.length === 0 && <p className="text-center text-gray-400 py-10">No results found.</p>}
       </section>

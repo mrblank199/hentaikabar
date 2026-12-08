@@ -15,7 +15,7 @@ export default function Navbar() {
   const [busy, setBusy] = useState(false)
   const menuRef = useRef(null)
 
-  const q = location.pathname === '/' ? params.get('q') || '' : ''
+  const q = params.get('q') || ''
   const checkedIn = profile?.last_checkin_date === todayYangon()
   const checkinReward = Number(settings?.checkin_coins) || 1
 
@@ -28,7 +28,8 @@ export default function Navbar() {
   }, [])
 
   const onSearch = (v) => {
-    if (location.pathname !== '/') navigate(v ? `/?q=${encodeURIComponent(v)}` : '/')
+    const next = v ? `/browse?q=${encodeURIComponent(v)}` : '/browse'
+    if (location.pathname !== '/browse') navigate(next)
     else setParams(v ? { q: v } : {}, { replace: true })
   }
 
@@ -50,6 +51,13 @@ export default function Navbar() {
         <Link to="/" className="text-xl font-extrabold tracking-tight">
           <span className="text-pink">Hentai</span> Kabar
         </Link>
+
+        <nav className="hidden lg:flex items-center gap-4 text-xs font-semibold text-gray-400">
+          <Link to="/" className={location.pathname === '/' ? 'text-pink' : 'hover:text-white'}>Home</Link>
+          <Link to="/browse" className={location.pathname === '/browse' ? 'text-pink' : 'hover:text-white'}>Browse</Link>
+          <Link to="/genres" className={location.pathname === '/genres' ? 'text-pink' : 'hover:text-white'}>Genres</Link>
+          <Link to="/watchlist" className={location.pathname === '/watchlist' ? 'text-pink' : 'hover:text-white'}>Watchlist</Link>
+        </nav>
 
         <div className="order-3 md:order-none w-full md:w-auto md:flex-1 md:max-w-md">
           <input value={q} onChange={(e) => onSearch(e.target.value)} placeholder="🔍 Search title or genre…"
