@@ -4,10 +4,14 @@ import { supabase } from '../lib/supabase'
 import { getProgressMap, parseGenres } from '../lib/utils'
 import MovieCard, { CardSkeleton } from '../components/MovieCard'
 
+const toProxyUrl = (url) =>
+  url ? url.replace(/^https:\/\/[^/]+\.supabase\.co\/storage\//, '/sb-storage/') : ''
+
 function Hero({ m }) {
+  const posterSrc = toProxyUrl(m.poster_url)
   return (
     <div className="relative rounded-2xl overflow-hidden min-h-[320px] md:min-h-[420px] flex items-end bg-card">
-      {m.poster_url && <img src={m.poster_url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+      {posterSrc && <img src={posterSrc} alt="" className="absolute inset-0 h-full w-full object-cover" />}
       <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-r from-bg/90 via-transparent to-transparent" />
       <div className="relative p-4 md:p-8 max-w-xl">
@@ -67,15 +71,18 @@ export default function Home() {
         <section>
           <h2 className="font-bold mb-2">▶ Continue Watching</h2>
           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-            {continueItems.map(({ m, pct, ep }) => (
-              <Link key={m.id} to={`/watch/${m.id}${ep ? `?ep=${ep}` : ''}`} className="shrink-0 w-28 md:w-36">
-                <div className="relative aspect-[2/3] rounded-lg overflow-hidden bg-card">
-                  {m.poster_url && <img src={m.poster_url} alt={m.title} className="h-full w-full object-cover" loading="lazy" />}
-                  <div className="absolute bottom-0 inset-x-0 h-1 bg-white/25"><div className="h-full bg-pink" style={{ width: `${pct}%` }} /></div>
-                </div>
-                <p className="text-xs mt-1 line-clamp-1">{m.title}</p>
-              </Link>
-            ))}
+            {continueItems.map(({ m, pct, ep }) => {
+              const thumbSrc = toProxyUrl(m.poster_url)
+              return (
+                <Link key={m.id} to={`/watch/${m.id}${ep ? `?ep=${ep}` : ''}`} className="shrink-0 w-28 md:w-36">
+                  <div className="relative aspect-[2/3] rounded-lg overflow-hidden bg-card">
+                    {thumbSrc && <img src={thumbSrc} alt={m.title} className="h-full w-full object-cover" loading="lazy" />}
+                    <div className="absolute bottom-0 inset-x-0 h-1 bg-white/25"><div className="h-full bg-pink" style={{ width: `${pct}%` }} /></div>
+                  </div>
+                  <p className="text-xs mt-1 line-clamp-1">{m.title}</p>
+                </Link>
+              )
+            })}
           </div>
         </section>
       )}
