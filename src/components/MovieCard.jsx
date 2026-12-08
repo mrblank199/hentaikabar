@@ -1,16 +1,23 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWatchlist } from '../context/AppContext'
 
 export const CardSkeleton = () => <div className="aspect-[2/3] rounded-xl skeleton" />
 
+const toProxyUrl = (url) =>
+  url ? url.replace(/^https:\/\/[^/]+\.supabase\.co\/storage\//, '/sb-storage/') : ''
+
 export default function MovieCard({ movie, progress }) {
   const { ids, toggle } = useWatchlist()
+  const [imgError, setImgError] = useState(false)
   const saved = ids.has(movie.id)
+  const posterSrc = toProxyUrl(movie.poster_url)
+
   return (
     <Link to={`/watch/${movie.id}`} className="group relative block rounded-xl overflow-hidden bg-card">
       <div className="aspect-[2/3] overflow-hidden bg-card">
-        {movie.poster_url
-          ? <img src={movie.poster_url} alt={movie.title} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-110" />
+        {posterSrc && !imgError
+          ? <img src={posterSrc} alt={movie.title} loading="lazy" onError={() => setImgError(true)} className="h-full w-full object-cover transition duration-300 group-hover:scale-110" />
           : <div className="h-full w-full flex items-center justify-center text-4xl">🎬</div>}
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/30" />
