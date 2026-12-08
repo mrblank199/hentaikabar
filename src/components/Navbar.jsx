@@ -51,6 +51,13 @@ export default function Navbar() {
           <span className="text-pink">Hentai</span> Kabar
         </Link>
 
+        <nav className="hidden lg:flex items-center gap-4 text-xs font-semibold text-gray-400">
+          <Link to="/" className={location.pathname === '/' ? 'text-pink' : 'hover:text-white'}>Home</Link>
+          <Link to="/browse" className={location.pathname === '/browse' ? 'text-pink' : 'hover:text-white'}>Browse</Link>
+          <Link to="/genres" className={location.pathname === '/genres' ? 'text-pink' : 'hover:text-white'}>Genres</Link>
+          <Link to="/watchlist" className={location.pathname === '/watchlist' ? 'text-pink' : 'hover:text-white'}>Watchlist</Link>
+        </nav>
+
         <div className="order-3 md:order-none w-full md:w-auto md:flex-1 md:max-w-md">
           <input value={q} onChange={(e) => onSearch(e.target.value)} placeholder="🔍 Search title or genre…"
             className="w-full rounded-full bg-white/10 px-4 py-1.5 text-sm outline-none focus:ring-1 focus:ring-pink placeholder-gray-400" />
