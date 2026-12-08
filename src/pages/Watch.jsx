@@ -134,7 +134,7 @@ export default function Watch() {
           <span className={`pill font-bold ${isSeries ? 'bg-blue-600' : 'bg-pink'}`}>{movie.content_type}</span>
         </div>
         <div className="flex gap-2 flex-wrap">
-          {parseGenres(movie.genre).map((g) => <span key={g} className="pill bg-white/10">{g}</span>)}
+          {parseGenres(movie.genre).map((g) => <Link key={g} to={`/browse?genre=${encodeURIComponent(g)}`} className="pill bg-white/10 hover:bg-pink/20 hover:text-pink transition">{g}</Link>)}
         </div>
         <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-line">{movie.description}</p>
         <div className="flex gap-2 flex-wrap">
