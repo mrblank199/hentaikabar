@@ -4,14 +4,18 @@ import { useAuth, useSettings } from '../context/AppContext'
 const KEY = 'sf_popad_last'
 const INTERVAL = 10 * 60 * 1000
 
+// VPN ပိတ်ထားလို့ ExoClick Script Block ခံရရင် အစားထိုးပွင့်မည့် Adsterra Direct Link (Smartlink) ရှိရင် ဒီမှာထည့်ပါ
+const FALLBACK_DIRECT_LINK = ''
+
 export default function PopUpAd() {
-  const { vip, loading } = useAuth()
+  const { vip, loading, user, profile } = useAuth()
   const { settings, loaded } = useSettings()
   const url = (settings.popup_ad_url || '').trim()
   const injectedRef = useRef(false)
+  const isCheckingVip = loading || Boolean(user && !profile)
 
   useEffect(() => {
-    // VIP ဖြစ်သွားရင် ကြော်ငြာ Script ကြိုဝင်ထားမိပါက Listener ပါ ပျောက်အောင် ရှင်းထုတ်မည်
+    // 1. VIP ဖြစ်သွားရင် ကြော်ငြာ Script ကြိုဝင်ထားမိပါက Listener ပါ ပျောက်အောင် ရှင်းထုတ်မည်
     if (vip) {
       window.ad_idzone = null
       document.querySelectorAll('script[data-sf-ad="1"]').forEach((el) => el.remove())
@@ -22,10 +26,12 @@ export default function PopUpAd() {
       return
     }
 
-    if (loading || !loaded || !/^https:\/\//i.test(url)) return
+    if (isCheckingVip || !loaded || !/^https:\/\//i.test(url)) return
 
     const last = Number(localStorage.getItem(KEY) || 0)
     if (Date.now() - last < INTERVAL) return
+
+    let clickFallbackHandler = null
 
     if (url.includes('pemsrv.com') || url.includes('exoclick')) {
       window.ad_idzone = '6125788'
@@ -51,16 +57,34 @@ export default function PopUpAd() {
       localStorage.setItem(KEY, String(Date.now()))
     }
 
+    // VPN ပိတ်ထားလို့ ISP က Script ကို Block ချလိုက်ရင် Click နှိပ်ချိန်မှာ Fallback Link ဖွင့်ပေးမည်
     s.onerror = () => {
       if (s.parentNode) s.remove()
+
+      clickFallbackHandler = () => {
+        if (vip) return
+        const currentLast = Number(localStorage.getItem(KEY) || 0)
+        if (Date.now() - currentLast < INTERVAL) return
+
+        localStorage.setItem(KEY, String(Date.now()))
+        document.removeEventListener('click', clickFallbackHandler)
+
+        const targetUrl = /^https:\/\//i.test(FALLBACK_DIRECT_LINK) ? FALLBACK_DIRECT_LINK : '/topup'
+        window.open(targetUrl, '_blank', 'noopener,noreferrer')
+      }
+
+      document.addEventListener('click', clickFallbackHandler, { once: true })
     }
 
     document.body.appendChild(s)
 
     return () => {
       if (s.parentNode) s.remove()
+      if (clickFallbackHandler) {
+        document.removeEventListener('click', clickFallbackHandler)
+      }
     }
-  }, [loading, loaded, vip, url])
+  }, [isCheckingVip, loaded, vip, url])
 
   return null
 }
