@@ -112,7 +112,7 @@ export default function Watch() {
           className={`pill !px-4 !py-1.5 ${quality === '1080' ? 'bg-gold text-black' : 'bg-gold/15 text-gold'}`}>1080p VIP 👑</button>
       </div>
 
-      <BannerAd zoneId="6125820" />
+      {!vip && <BannerAd />}
 
       {isSeries && (
         <div>
