@@ -24,6 +24,9 @@ export default function Watch() {
   const [missing, setMissing] = useState(false)
   const startRef = useRef(0)
 
+  // User login ဝင်ထားပြီး profile မရောက်သေးခင် VIP စစ်နေဆဲ အခြေအနေ
+  const isCheckingVip = Boolean(user && !profile)
+
   // Load movie + episodes
   useEffect(() => {
     setMovie(null); setMissing(false); setQuality('480'); setUrl1080(null)
@@ -59,23 +62,29 @@ export default function Watch() {
     startRef.current = p && (!isSeries || p.epId === epId) ? p.time || 0 : 0
   }, [id, epId, isSeries])
 
-  const selectQuality = async (q, silent) => {
+  const selectQuality = async (q, silent = false) => {
     if (q === '480') { setQuality('480'); return }
-    if (!vip) { if (!silent) setModal('vip'); else setModal('vip'); return }
+    if (!vip) { setModal('vip'); return }
     if (!target) return
     const { data, error } = await supabase.rpc('get_1080p_stream', { p_target_id: target.id, p_is_episode: isSeries })
     if (error) {
       if (error.message.includes('VIP_REQUIRED')) { setModal('vip'); refreshProfile() }
-      else toast.error(error.message.includes('NO_1080P') ? '1080p not available yet' : error.message)
+      else if (!silent) toast.error(error.message.includes('NO_1080P') ? '1080p not available yet' : error.message)
       return
     }
     setUrl1080(data); setQuality('1080')
   }
 
-  // Auto-open 1080p if linked from hero
+  // VIP User ဖြစ်ပြီး 1080p ရှိရင် 480p (EarnVids Ads) အစား 1080p (Ad-Free) ကို အလိုလို တန်းဖွင့်ပေးရန်
   useEffect(() => {
-    if (params.get('q') === '1080' && target && profile) { selectQuality('1080', true); setParams({}, { replace: true }) }
-  }, [target?.id, profile?.id]) // eslint-disable-line
+    if (!target) return
+    if (params.get('q') === '1080' && profile) {
+      selectQuality('1080', true)
+      setParams({}, { replace: true })
+    } else if (vip && target.has_1080p && quality !== '1080') {
+      selectQuality('1080', true)
+    }
+  }, [target?.id, vip, profile?.id]) // eslint-disable-line
 
   const changeEpisode = (e) => {
     setEpId(e.id); setQuality('480'); setUrl1080(null)
@@ -112,7 +121,8 @@ export default function Watch() {
           className={`pill !px-4 !py-1.5 ${quality === '1080' ? 'bg-gold text-black' : 'bg-gold/15 text-gold'}`}>1080p VIP 👑</button>
       </div>
 
-      {!vip && <BannerAd />}
+      {/* VIP မဟုတ်မှသာ ကြော်ငြာပြမည် (Profile စစ်နေတုန်း ခဏဖျောက်ထားမည်) */}
+      {!vip && !isCheckingVip && <BannerAd isVip={vip} loading={isCheckingVip} />}
 
       {isSeries && (
         <div>
