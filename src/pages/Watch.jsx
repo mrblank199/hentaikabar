@@ -24,7 +24,6 @@ export default function Watch() {
   const [missing, setMissing] = useState(false)
   const startRef = useRef(0)
 
-  // User login ဝင်ထားပြီး profile မရောက်သေးခင် VIP စစ်နေဆဲ အခြေအနေ
   const isCheckingVip = Boolean(user && !profile)
 
   // Load movie + episodes
@@ -75,7 +74,7 @@ export default function Watch() {
     setUrl1080(data); setQuality('1080')
   }
 
-  // VIP User ဖြစ်ပြီး 1080p ရှိရင် 480p (EarnVids Ads) အစား 1080p (Ad-Free) ကို အလိုလို တန်းဖွင့်ပေးရန်
+  // Auto-open 1080p for VIP or hero link
   useEffect(() => {
     if (!target) return
     if (params.get('q') === '1080' && profile) {
@@ -109,6 +108,7 @@ export default function Watch() {
   const src = quality === '1080' ? url1080 : target?.url_480p
   const has1080 = target?.has_1080p
   const isUnlocked = target && unlocked.has(target.id)
+  const canDownloadFree = vip || isUnlocked
   const cost = target?.coin_cost ?? movie.coin_cost
 
   return (
@@ -121,7 +121,6 @@ export default function Watch() {
           className={`pill !px-4 !py-1.5 ${quality === '1080' ? 'bg-gold text-black' : 'bg-gold/15 text-gold'}`}>1080p VIP 👑</button>
       </div>
 
-      {/* VIP မဟုတ်မှသာ ကြော်ငြာပြမည် (Profile စစ်နေတုန်း ခဏဖျောက်ထားမည်) */}
       {!vip && !isCheckingVip && <BannerAd isVip={vip} loading={isCheckingVip} />}
 
       {isSeries && (
@@ -153,7 +152,7 @@ export default function Watch() {
           <button onClick={() => toggle(movie.id)} className="btn-ghost">{ids.has(movie.id) ? '❤️ Saved' : '🤍 Save to Watchlist'}</button>
           {target?.has_download && (
             <button onClick={download} className="btn-gold">
-              {isUnlocked ? '⬇ Download Now (Unlocked)' : `⬇ Download (${cost} Coins)`}
+              {canDownloadFree ? (vip ? '⬇ Download Now (VIP Free 👑)' : '⬇ Download Now (Unlocked)') : `⬇ Download (${cost} Coins)`}
             </button>
           )}
         </div>
