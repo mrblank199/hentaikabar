@@ -15,7 +15,7 @@ export default function Navbar() {
   const [busy, setBusy] = useState(false)
   const menuRef = useRef(null)
 
-  const q = location.pathname === '/' ? params.get('q') || '' : ''
+  const q = params.get('q') || ''
   const checkedIn = profile?.last_checkin_date === todayYangon()
   const checkinReward = Number(settings?.checkin_coins) || 1
 
@@ -28,7 +28,8 @@ export default function Navbar() {
   }, [])
 
   const onSearch = (v) => {
-    if (location.pathname !== '/') navigate(v ? `/?q=${encodeURIComponent(v)}` : '/')
+    const next = v ? `/browse?q=${encodeURIComponent(v)}` : '/browse'
+    if (location.pathname !== '/browse') navigate(next)
     else setParams(v ? { q: v } : {}, { replace: true })
   }
 
