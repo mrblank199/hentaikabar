@@ -19,8 +19,7 @@ export default function Watch() {
   const [epId, setEpId] = useState(params.get('ep'))
   const [quality, setQuality] = useState('480')
   const [url1080, setUrl1080] = useState(null)
-  const [unlocked, setUnlocked] = useState(new Set())
-  const [modal, setModal] = useState(null) // 'vip' | 'coins'
+  const [modal, setModal] = useState(null) // 'vip'
   const [missing, setMissing] = useState(false)
   const startRef = useRef(0)
 
@@ -44,13 +43,6 @@ export default function Watch() {
       }
     })
   }, [id])
-
-  // Unlocked downloads
-  useEffect(() => {
-    if (!user) return setUnlocked(new Set())
-    supabase.from('unlocked_downloads').select('target_id').then(({ data }) =>
-      setUnlocked(new Set((data || []).map((r) => r.target_id))))
-  }, [user])
 
   const isSeries = movie?.content_type === 'SERIES'
   const target = isSeries ? episodes.find((e) => e.id === epId) : movie
@@ -91,14 +83,14 @@ export default function Watch() {
 
   const download = async () => {
     if (!user) { openAuth('login'); return }
+    if (!vip) { setModal('vip'); return }
+
     const { data, error } = await supabase.rpc('unlock_download', { p_target_id: target.id, p_is_episode: isSeries })
     if (error) {
-      if (error.message.includes('INSUFFICIENT_COINS')) setModal('coins')
-      else toast.error(error.message.includes('NO_DOWNLOAD') ? 'Download not available' : error.message)
+      if (error.message.includes('VIP_REQUIRED')) { setModal('vip'); refreshProfile() }
+      else toast.error(error.message.includes('NO_DOWNLOAD') ? '1080p download not available yet' : error.message)
       return
     }
-    setUnlocked((s) => new Set(s).add(target.id))
-    refreshProfile()
     window.open(data, '_blank', 'noopener')
   }
 
@@ -107,9 +99,6 @@ export default function Watch() {
 
   const src = quality === '1080' ? url1080 : target?.url_480p
   const has1080 = target?.has_1080p
-  const isUnlocked = target && unlocked.has(target.id)
-  const canDownloadFree = vip || isUnlocked
-  const cost = target?.coin_cost ?? movie.coin_cost
 
   return (
     <main className="max-w-5xl mx-auto px-3 py-3 space-y-4">
@@ -152,19 +141,15 @@ export default function Watch() {
           <button onClick={() => toggle(movie.id)} className="btn-ghost">{ids.has(movie.id) ? '❤️ Saved' : '🤍 Save to Watchlist'}</button>
           {target?.has_download && (
             <button onClick={download} className="btn-gold">
-              {canDownloadFree ? (vip ? '⬇ Download Now (VIP Free 👑)' : '⬇ Download Now (Unlocked)') : `⬇ Download (${cost} Coins)`}
+              {vip ? '⬇ Download 1080p (VIP Free 👑)' : '⬇ Download 1080p (VIP Only 👑)'}
             </button>
           )}
         </div>
       </section>
 
       <Modal open={modal === 'vip'} onClose={() => setModal(null)} title="VIP Required for 1080p 👑">
-        <p className="text-sm text-gray-300 mb-4">Upgrade to VIP to enjoy 1080p Full HD and an ad-free experience.</p>
+        <p className="text-sm text-gray-300 mb-4">Upgrade to VIP to stream & download 1080p Full HD with an ad-free experience.</p>
         <Link to="/topup" className="btn-gold w-full">Go to Top-Up</Link>
-      </Modal>
-      <Modal open={modal === 'coins'} onClose={() => setModal(null)} title="Not Enough Coins 🪙">
-        <p className="text-sm text-gray-300 mb-4">You need {cost} coins to unlock this download. Top up or check in daily for free coins.</p>
-        <Link to="/topup" className="btn-gold w-full">Get Coins</Link>
       </Modal>
     </main>
   )
