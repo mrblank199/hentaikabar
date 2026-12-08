@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth, useToast, useWatchlist } from '../context/AppContext'
 import { getProgressMap, parseGenres } from '../lib/utils'
 import VideoPlayer from '../components/VideoPlayer'
+import BannerAd from '../components/BannerAd'
 import Modal from '../components/Modal'
 
 export default function Watch() {
@@ -110,6 +111,8 @@ export default function Watch() {
         <button onClick={() => (has1080 ? selectQuality('1080') : toast.info('1080p not available for this title'))}
           className={`pill !px-4 !py-1.5 ${quality === '1080' ? 'bg-gold text-black' : 'bg-gold/15 text-gold'}`}>1080p VIP 👑</button>
       </div>
+
+      <BannerAd zoneId="6125820" />
 
       {isSeries && (
         <div>
