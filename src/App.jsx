@@ -23,6 +23,9 @@ function AdminRoute({ children }) {
 }
 
 export default function App() {
+  const { vip, loading, user, profile } = useAuth()
+  const isCheckingVip = loading || Boolean(user && !profile)
+
   return (
     <div className="min-h-screen bg-bg pb-24 md:pb-8">
       <Navbar />
@@ -40,7 +43,7 @@ export default function App() {
       </Suspense>
       <BottomNav />
       <TelegramButton />
-      <PopUpAd />
+      {!isCheckingVip && !vip && <PopUpAd isVip={vip} loading={isCheckingVip} />}
       <AuthModal />
     </div>
   )
