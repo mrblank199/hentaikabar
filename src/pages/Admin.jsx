@@ -242,7 +242,7 @@ function RequestsTab() {
 }
 
 /* ---------------- Settings ---------------- */
-const KEYS = ['marquee_text', 'banner_ad_title', 'banner_ad_image', 'banner_ad_url', 'telegram_contact', 'kpay_info', 'wave_info']
+const KEYS = ['marquee_text', 'banner_ad_title', 'banner_ad_image', 'banner_ad_url', 'telegram_contact', 'kpay_info', 'wave_info', 'vip7_price', 'vip30_price', 'coin20_price', 'coin50_price', 'coin100_price', 'checkin_coins']
 function SettingsTab() {
   const toast = useToast()
   const { settings, reloadSettings } = useSettings()
