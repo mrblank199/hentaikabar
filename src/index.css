@@ -261,10 +261,14 @@ html, body { background: var(--hk-bg); color: var(--hk-text); }
 .announcement-bar { display:flex; align-items:center; gap:12px; min-height:34px; padding:6px max(16px,calc((100vw - 1320px)/2)); background:#18151a; border-bottom:1px solid rgba(255,255,255,.07); color:#d8d0d9; }
 .announcement-label { flex:0 0 auto; color:#e36bad; font-size:9px; font-weight:900; letter-spacing:.12em; }
 .announcement-viewport { flex:1 1 auto; min-width:0; overflow:hidden; }
-.announcement-track { display:flex; width:max-content; align-items:center; animation: announcement-scroll 22s linear infinite; will-change:transform; }
-.announcement-message { flex:0 0 auto; padding-right:64px; color:#e2dce5; font-size:11px; line-height:1.5; white-space:nowrap; }
+.announcement-track { display:flex; width:max-content; align-items:center; animation:announcement-scroll var(--announcement-duration,18s) linear infinite; will-change:transform; }
+.announcement-sequence { display:flex; flex:0 0 auto; width:max-content; align-items:center; }
+.announcement-message { display:block; flex:0 0 auto; margin-right:44px; color:#e2dce5; font-size:11px; line-height:1.6; white-space:nowrap; }
 .announcement-bar:hover .announcement-track { animation-play-state:paused; }
-@keyframes announcement-scroll { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+@keyframes announcement-scroll { from { transform:translate3d(0,0,0); } to { transform:translate3d(-50%,0,0); } }
+@media (prefers-reduced-motion: reduce) {
+  .announcement-track { animation-duration: 60s; }
+}
 .premium-bottom-nav { background:rgba(12,12,15,.97); border-top:1px solid rgba(255,255,255,.1); box-shadow:0 -5px 20px rgba(0,0,0,.24); backdrop-filter:blur(16px); }
 .bottom-nav-item { gap:4px; padding:8px 4px 7px; color:#89858e; font-size:10px; font-weight:650; }
 .bottom-nav-icon { width:29px; height:25px; font-size:19px; }
