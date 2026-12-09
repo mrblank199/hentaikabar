@@ -242,7 +242,7 @@ function RequestsTab() {
 }
 
 /* ---------------- Settings ---------------- */
-const KEYS = ['marquee_text', 'popup_ad_url', 'telegram_contact', 'kpay_info', 'wave_info']
+const KEYS = ['marquee_text', 'banner_ad_title', 'banner_ad_image', 'banner_ad_url', 'telegram_contact', 'kpay_info', 'wave_info']
 function SettingsTab() {
   const toast = useToast()
   const { settings, reloadSettings } = useSettings()
@@ -263,7 +263,7 @@ function SettingsTab() {
           <input className="input" value={vals[k] || ''} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} />
         </div>
       ))}
-      <p className="text-xs text-gray-500">popup_ad_url must be an https:// script URL. Leave empty to disable.</p>
+      <p className="text-xs text-gray-500">Free members see this first-party banner. Set a title and/or HTTPS image URL; use your own Supabase Storage URL for best availability. The destination URL is optional. VIP members never see ads. Third-party pop-up scripts are disabled.</p>
       <button className="btn-red w-full">Save Settings</button>
     </form>
   )
