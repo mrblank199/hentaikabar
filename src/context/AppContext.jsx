@@ -46,6 +46,9 @@ function AuthProvider({ children }) {
   const [language, setLanguageState] = useState(() => {
     try { return localStorage.getItem('hk_language') === 'mm' ? 'mm' : 'en' } catch { return 'en' }
   })
+  const [theme, setThemeState] = useState(() => {
+    try { return localStorage.getItem('hk_theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' }
+  })
   const setLanguage = useCallback(async (next) => {
     const safe = next === 'mm' ? 'mm' : 'en'
     setLanguageState(safe)
@@ -55,13 +58,31 @@ function AuthProvider({ children }) {
       if (error) console.error('Could not sync language preference:', error)
     }
   }, [user])
+  const setTheme = useCallback(async (next) => {
+    const safe = next === 'light' ? 'light' : 'dark'
+    setThemeState(safe)
+    try { localStorage.setItem('hk_theme', safe) } catch {}
+    if (user) {
+      const { error } = await supabase.auth.updateUser({ data: { theme: safe } })
+      if (error) console.error('Could not sync theme preference:', error)
+    }
+  }, [user])
   useEffect(() => {
     const saved = user?.user_metadata?.language
     if (saved === 'mm' || saved === 'en') {
       setLanguageState(saved)
       try { localStorage.setItem('hk_language', saved) } catch {}
     }
+    const savedTheme = user?.user_metadata?.theme
+    if (savedTheme === 'light' || savedTheme === 'dark') {
+      setThemeState(savedTheme)
+      try { localStorage.setItem('hk_theme', savedTheme) } catch {}
+    }
   }, [user?.id])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+  }, [theme])
 
   // Re-evaluate VIP status while the app remains open, even if the profile is unchanged.
   useEffect(() => {
@@ -93,13 +114,13 @@ function AuthProvider({ children }) {
   const value = useMemo(() => ({
     user, profile, loading,
     vip: isActiveVip(profile),
-    language, setLanguage,
+    language, setLanguage, theme, setTheme,
     t: (value) => language === 'mm' ? (MYANMAR_TRANSLATIONS[value] || value) : value,
     isAdmin: profile?.is_admin === true,
     refreshProfile: () => loadProfile(user?.id),
     signOut: () => supabase.auth.signOut(),
     authModal, openAuth: (m = 'login') => setAuthModal(m), closeAuth: () => setAuthModal(null),
-  }), [user, profile, loading, authModal, loadProfile, vipClock, language, setLanguage])
+  }), [user, profile, loading, authModal, loadProfile, vipClock, language, setLanguage, theme, setTheme])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }
