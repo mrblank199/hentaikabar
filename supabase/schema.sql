@@ -307,21 +307,8 @@ begin
   if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
   if prof.last_checkin_date = today then raise exception 'ALREADY_CHECKED_IN'; end if;
   select value into configured from public.site_settings where key = 'checkin_coins';
-  if configured is not null and configured ~ '^\\d+
-
-create or replace function public.unlock_download(p_target_id uuid, p_is_episode boolean default false)
-returns text language plpgsql security definer set search_path = public as $$
-declare prof public.profiles; v text; cost int;
-begin
-  if auth.uid() is null then raise exception 'NOT_AUTHENTICATED'; end if;
-  select * into prof from public.profiles where id = auth.uid() for update;
-  if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
-  if not public._is_active_vip(prof) then raise exception 'VIP_REQUIRED'; end if;
-  if p_is_episode then select download_url, coin_cost into v, cost from public.episodes where id = p_target_id;
-  else select download_url, coin_cost into v, cost from public.movies where id = p_target_id; end if;
-  if v is null or v = '' then raise exception 'NO_DOWNLOAD_AVAILABLE'; end if;
-  if exists (select 1 from public.unlocked_downloads where user_id = prof.id and target_id = p_target_id) then
-    return v; -- already unlocked: no second charge
+  if configured is not null and configured ~ '^[0-9]+$' then
+    reward := greatest(1, least(configured::integer, 1000));
   end if;
   if prof.coins < cost then raise exception 'INSUFFICIENT_COINS'; end if;
   update public.profiles set coins = coins - cost where id = prof.id;
