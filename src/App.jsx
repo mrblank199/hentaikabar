@@ -4,13 +4,11 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import BottomNav from './components/BottomNav'
 import Marquee from './components/Marquee'
-import PopUpAd from './components/PopUpAd'
 import TelegramButton from './components/TelegramButton'
 import AuthModal from './components/AuthModal'
 import Home from './pages/Home'
 import Browse from './pages/Browse'
 import Genres from './pages/Genres'
-import { useAuth } from './context/AppContext'
 
 const Watch = lazy(() => import('./pages/Watch'))
 const Watchlist = lazy(() => import('./pages/Watchlist'))
@@ -25,8 +23,6 @@ function AdminRoute({ children }) {
 }
 
 export default function App() {
-  const { vip, loading, user, profile } = useAuth()
-  const isCheckingVip = loading || Boolean(user && !profile)
   return <div className="min-h-screen bg-bg pb-24 md:pb-8">
     <Navbar /><Marquee />
     <Suspense fallback={<div className="p-10 text-center text-gray-400">Loading…</div>}>
@@ -43,7 +39,6 @@ export default function App() {
       </Routes>
     </Suspense>
     <BottomNav /><TelegramButton />
-    {!isCheckingVip && !vip && <PopUpAd isVip={vip} loading={isCheckingVip} />}
     <AuthModal />
   </div>
 }
