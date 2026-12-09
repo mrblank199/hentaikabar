@@ -311,11 +311,11 @@ html, body { background: var(--hk-bg); color: var(--hk-text); }
 .genre-section { padding:17px 0; border-top:1px solid rgba(255,255,255,.09); border-bottom:1px solid rgba(255,255,255,.09); }
 .genre-heading { display:flex; align-items:end; justify-content:space-between; gap:12px; margin-bottom:13px; }
 .genre-heading h2 { font-size:17px; }
-.genre-row { display:flex; gap:8px; overflow-x:auto; padding-bottom:3px; }
+.genre-row { display:flex; flex-wrap:wrap; gap:8px; min-width:0; max-width:100%; padding-bottom:3px; }
 .genre-filter { flex:0 0 auto; min-height:34px; border:1px solid rgba(255,255,255,.12); border-radius:6px; padding:0 13px; background:#151519; color:#aaa4ae; font-size:10px; font-weight:650; }
 .genre-filter.is-selected { border-color:#d94b9d; background:rgba(217,75,157,.13); color:#f3a6d0; }
-.continue-row { display:flex; gap:13px; overflow-x:auto; padding-bottom:5px; }
-.continue-card { flex:0 0 105px; min-width:0; }
+.continue-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; min-width:0; max-width:100%; padding-bottom:5px; }
+.continue-card { min-width:0; width:100%; }
 .continue-poster { position:relative; aspect-ratio:2/3; overflow:hidden; border-radius:8px; background:#1a1a20; }
 .continue-poster img { width:100%; height:100%; object-fit:cover; }
 .continue-progress { position:absolute; inset:auto 0 0; height:3px; background:rgba(255,255,255,.2); }
@@ -409,16 +409,16 @@ html, body { background: var(--hk-bg); color: var(--hk-text); }
 }
 html {
   width: 100%;
-  min-width: 320px;
-  overflow-x: clip;
+  min-width: 0;
+  overflow-x: hidden;
   scroll-padding-top: 88px;
   -webkit-text-size-adjust: 100%;
 }
 body, #root {
   width: 100%;
-  min-width: 320px;
+  min-width: 0;
   max-width: 100%;
-  overflow-x: clip;
+  overflow-x: hidden;
 }
 body { min-height: 100vh; min-height: 100dvh; }
 #root { isolation: isolate; }
@@ -778,4 +778,15 @@ main.max-w-4xl button, main.max-w-4xl .pill { flex-shrink: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .movie-card-poster img { transition: none; }
+}
+
+
+/* Keep mobile content inside the viewport: filters and resume cards wrap instead of creating sideways scroll. */
+@media (max-width: 767px) {
+  .filter-panel > .flex.gap-2.overflow-x-auto { flex-wrap: wrap; overflow: visible; max-width: 100%; white-space: normal; }
+  .filter-panel .genre-chip { flex: 0 1 auto; max-width: 100%; white-space: normal; }
+  .continue-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .continue-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
