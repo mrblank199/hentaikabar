@@ -6,7 +6,7 @@ export default function BottomNav() {
   const { t } = useLanguage()
   const items = [
     ['/','⌂',t('Home')], ['/browse','▦',t('Discover')], ['/watchlist','♡',t('Saved')], ['/topup','♛',t('VIP')],
-    ...(isAdmin ? [['/admin','⚙',t('Admin')]] : [['/request','＋',t('Request')]),
+    ...(isAdmin ? [['/admin','⚙',t('Admin')]] : [['/request','＋',t('Request')]]),
   ]
   return <nav className="premium-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-50 pb-[env(safe-area-inset-bottom)]" aria-label="Mobile navigation">
     <div className="mx-auto flex max-w-xl justify-around px-1">
