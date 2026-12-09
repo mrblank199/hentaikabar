@@ -348,11 +348,15 @@ begin
 end $$;
 
 create or replace function public.reject_topup(p_request_id uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $
+declare r public.topup_requests;
 begin
   if not (public.is_admin() or public.is_service()) then raise exception 'FORBIDDEN'; end if;
-  update public.topup_requests set status = 'REJECTED' where id = p_request_id and status = 'PENDING';
-end $$;
+  select * into r from public.topup_requests where id = p_request_id for update;
+  if not found then raise exception 'REQUEST_NOT_FOUND'; end if;
+  if r.status <> 'PENDING' then raise exception 'ALREADY_PROCESSED'; end if;
+  update public.topup_requests set status = 'REJECTED' where id = r.id;
+end $;
 
 create or replace function public.increment_view_count(p_movie_id uuid) returns void
 language sql security definer set search_path = public as $$
