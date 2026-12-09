@@ -50,17 +50,33 @@ export default function Watch() {
       } else setEpisodes([])
 
       const viewKey = `sf_view_${id}`
-      if (!sessionStorage.getItem(viewKey) && !viewRequestsRef.current.has(viewKey)) {
+      let alreadyCounted = false
+      try {
+        alreadyCounted = sessionStorage.getItem(viewKey) === '1'
+      } catch (storageError) {
+        console.warn('Session storage is unavailable; view count will be protected only while this page is mounted:', storageError)
+      }
+
+      if (!alreadyCounted && !viewRequestsRef.current.has(viewKey)) {
         viewRequestsRef.current.add(viewKey)
-        const { error: viewError } = await supabase.rpc('increment_view_count', { p_movie_id: id })
-        viewRequestsRef.current.delete(viewKey)
-        if (viewError) {
-          console.error('Failed to increment movie view:', viewError)
-        } else {
-          sessionStorage.setItem(viewKey, '1')
-          if (active) setMovie((current) => current?.id === id
-            ? { ...current, views: (Number(current.views) || 0) + 1 }
-            : current)
+        try {
+          const { error: viewError } = await supabase.rpc('increment_view_count', { p_movie_id: id })
+          if (viewError) {
+            console.error('Failed to increment movie view:', viewError)
+          } else {
+            try {
+              sessionStorage.setItem(viewKey, '1')
+            } catch (storageError) {
+              console.warn('Could not persist the view-count session marker:', storageError)
+            }
+            if (active) setMovie((current) => current?.id === id
+              ? { ...current, views: (Number(current.views) || 0) + 1 }
+              : current)
+          }
+        } catch (viewError) {
+          console.error('Movie view-count request failed unexpectedly:', viewError)
+        } finally {
+          viewRequestsRef.current.delete(viewKey)
         }
       }
     }
