@@ -256,3 +256,164 @@ html[data-theme="light"] [role="dialog"] .bg-card {
   background: #fff;
   border-color: #e5e2eb;
 }
+
+
+/* Light theme: normalize Tailwind utility surfaces site-wide.
+   Keep media overlays and intentional brand buttons intact. */
+html[data-theme="light"] {
+  --hk-bg: #f7f8fc;
+  --hk-surface: #ffffff;
+  --hk-surface-soft: #f1f2f7;
+  --hk-border: #e4e5ed;
+  --hk-ink: #292636;
+  --hk-muted-ink: #716d7d;
+}
+html[data-theme="light"] body,
+html[data-theme="light"] #root,
+html[data-theme="light"] .home-shell,
+html[data-theme="light"] .premium-page,
+html[data-theme="light"] main {
+  background-color: var(--hk-bg);
+  color: var(--hk-ink);
+}
+
+/* Replace hard-coded dark Tailwind backgrounds, including bg-card/bg-bg
+   and arbitrary dark hex utilities that previously bypassed theme styles. */
+html[data-theme="light"] [class~="bg-card"],
+html[data-theme="light"] [class~="bg-bg"],
+html[data-theme="light"] [class~="bg-gray-950"],
+html[data-theme="light"] [class~="bg-gray-900"],
+html[data-theme="light"] [class~="bg-gray-800"],
+html[data-theme="light"] [class~="bg-black"],
+html[data-theme="light"] [class*="bg-[#0"],
+html[data-theme="light"] [class*="bg-[#1"],
+html[data-theme="light"] [class*="bg-[#2"] {
+  background-color: var(--hk-surface) !important;
+  border-color: var(--hk-border);
+}
+html[data-theme="light"] main [class*="bg-white/"],
+html[data-theme="light"] main [class*="bg-white\\/"] {
+  background-color: var(--hk-surface-soft) !important;
+}
+html[data-theme="light"] main [class*="border-white/"],
+html[data-theme="light"] main [class*="border-white\\/"] {
+  border-color: var(--hk-border) !important;
+}
+
+/* Text utilities with opacity suffixes were not covered by exact class selectors. */
+html[data-theme="light"] main [class~="text-white"],
+html[data-theme="light"] main [class*="text-white/"],
+html[data-theme="light"] main [class~="text-gray-100"],
+html[data-theme="light"] main [class~="text-gray-200"],
+html[data-theme="light"] main [class~="text-gray-300"],
+html[data-theme="light"] main [class~="text-gray-400"],
+html[data-theme="light"] main [class~="text-gray-500"] {
+  color: var(--hk-ink) !important;
+}
+html[data-theme="light"] main [class*="text-white/"],
+html[data-theme="light"] main [class*="text-gray-400/"],
+html[data-theme="light"] main [class*="text-gray-500/"] {
+  color: var(--hk-muted-ink) !important;
+}
+
+/* Standardize common content surfaces across pages and dialogs. */
+html[data-theme="light"] main .bg-card,
+html[data-theme="light"] main .filter-panel,
+html[data-theme="light"] main .payment-panel,
+html[data-theme="light"] main .membership-card,
+html[data-theme="light"] main .package-card,
+html[data-theme="light"] main .request-list-item,
+html[data-theme="light"] main .request-form-panel,
+html[data-theme="light"] main .request-list-section,
+html[data-theme="light"] main .request-auth-panel,
+html[data-theme="light"] main .request-empty,
+html[data-theme="light"] main .modal,
+html[data-theme="light"] [role="dialog"] .bg-card {
+  background: var(--hk-surface) !important;
+  color: var(--hk-ink) !important;
+  border-color: var(--hk-border) !important;
+  box-shadow: 0 6px 24px rgba(35, 30, 55, .055);
+}
+html[data-theme="light"] main h1,
+html[data-theme="light"] main h2,
+html[data-theme="light"] main h3,
+html[data-theme="light"] main h4,
+html[data-theme="light"] main label,
+html[data-theme="light"] main strong {
+  color: var(--hk-ink);
+}
+html[data-theme="light"] main p,
+html[data-theme="light"] main small,
+html[data-theme="light"] main label {
+  --tw-text-opacity: 1;
+}
+
+/* Form controls and tables should never retain dark surfaces. */
+html[data-theme="light"] main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="light"] main textarea,
+html[data-theme="light"] main select,
+html[data-theme="light"] main .input {
+  color: var(--hk-ink) !important;
+  background: #fbfbfd !important;
+  border-color: var(--hk-border) !important;
+}
+html[data-theme="light"] main input::placeholder,
+html[data-theme="light"] main textarea::placeholder {
+  color: #9692a0 !important;
+}
+html[data-theme="light"] main table,
+html[data-theme="light"] main thead,
+html[data-theme="light"] main tbody,
+html[data-theme="light"] main tr {
+  color: var(--hk-ink);
+}
+html[data-theme="light"] main thead [class*="bg-white/"],
+html[data-theme="light"] main tbody tr {
+  background-color: #fff !important;
+  border-color: var(--hk-border) !important;
+}
+
+/* Premium hero and membership blocks become light surfaces too. */
+html[data-theme="light"] .vip-hero-panel,
+html[data-theme="light"] .vip-membership,
+html[data-theme="light"] .free-membership {
+  background: #fff !important;
+  color: var(--hk-ink) !important;
+  border-color: var(--hk-border) !important;
+}
+html[data-theme="light"] .vip-hero-panel h1,
+html[data-theme="light"] .vip-hero-panel p:not(.premium-eyebrow),
+html[data-theme="light"] .vip-membership h2,
+html[data-theme="light"] .free-membership h2,
+html[data-theme="light"] .vip-membership li,
+html[data-theme="light"] .free-membership li {
+  color: var(--hk-ink) !important;
+}
+
+/* Preserve readable white text on intentionally colored actions and poster overlays. */
+html[data-theme="light"] main .btn-red,
+html[data-theme="light"] main .btn-gold,
+html[data-theme="light"] main .hero-primary,
+html[data-theme="light"] main .editorial-watch,
+html[data-theme="light"] main .request-submit,
+html[data-theme="light"] main .signup-action,
+html[data-theme="light"] main .profile-menu-primary,
+html[data-theme="light"] main button.bg-pink,
+html[data-theme="light"] main button.bg-gold,
+html[data-theme="light"] .movie-card,
+html[data-theme="light"] .movie-card *,
+html[data-theme="light"] .poster-vignette,
+html[data-theme="light"] .editorial-poster-shade {
+  color: inherit;
+}
+html[data-theme="light"] main .btn-red,
+html[data-theme="light"] main .hero-primary,
+html[data-theme="light"] main .editorial-watch,
+html[data-theme="light"] main .request-submit,
+html[data-theme="light"] main button.bg-pink {
+  color: #fff !important;
+}
+html[data-theme="light"] main .btn-gold,
+html[data-theme="light"] main button.bg-gold {
+  color: #211608 !important;
+}
