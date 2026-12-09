@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import RequestPage from './pages/RequestPage'
+import LegalPage from './pages/LegalPage'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import BottomNav from './components/BottomNav'
@@ -34,6 +35,8 @@ export default function App() {
         <Route path="/watch/:id" element={<Watch />} />
         <Route path="/watchlist" element={<Watchlist />} />
         <Route path="/request" element={<RequestPage />} />
+        <Route path="/terms" element={<LegalPage type="terms" />} />
+        <Route path="/privacy" element={<LegalPage type="privacy" />} />
         <Route path="/topup" element={<TopUp />} />
         <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
