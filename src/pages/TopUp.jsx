@@ -52,17 +52,51 @@ export default function TopUp() {
     if (!pkg) return toast.error('Select a package first')
     if (!file) return toast.error('Upload your payment receipt')
     if (file.size > 5 * 1024 * 1024) return toast.error('Image must be under 5MB')
+
+    const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+    const extension = extensions[file.type]
+    if (!extension) return toast.error('Please upload a JPG, PNG, or WebP image.')
+
     setBusy(true)
-    const path = `${user.id}/${Date.now()}.jpg`
-    const up = await supabase.storage.from('receipts').upload(path, file, { contentType: 'image/jpeg' })
-    if (up.error) { setBusy(false); return toast.error(up.error.message) }
-    const { error } = await supabase.from('topup_requests').insert({
-      user_id: user.id, kind: pkg.kind, package_label: pkg.label, coins: pkg.coins, vip_days: pkg.vip_days, price: pkg.price, receipt_path: path,
-    })
-    setBusy(false)
-    if (error) return toast.error(error.message)
-    toast.success('Submitted! Admin will review shortly.')
-    setFile(null); setPkg(null); load()
+    const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+    const path = `${user.id}/${uniqueName}.${extension}`
+
+    try {
+      const { error: uploadError } = await supabase.storage.from('receipts').upload(path, file, {
+        contentType: file.type,
+        upsert: false,
+      })
+      if (uploadError) {
+        toast.error(uploadError.message)
+        return
+      }
+
+      const { error: insertError } = await supabase.from('topup_requests').insert({
+        user_id: user.id,
+        kind: pkg.kind,
+        package_label: pkg.label,
+        coins: pkg.coins,
+        vip_days: pkg.vip_days,
+        price: pkg.price,
+        receipt_path: path,
+      })
+
+      if (insertError) {
+        await supabase.storage.from('receipts').remove([path])
+        toast.error(insertError.message)
+        return
+      }
+
+      toast.success('Submitted! Admin will review shortly.')
+      setFile(null)
+      setPkg(null)
+      await load()
+    } catch (error) {
+      console.error('Top-up submission failed:', error)
+      toast.error('Could not submit your payment. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const Card = ({ p }) => (
@@ -120,7 +154,7 @@ export default function TopUp() {
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <label className="mb-2 block text-xs font-semibold text-gray-300">{t('Upload payment receipt (max 5MB)')}</label>
-            <input type="file" accept="image/*" className="input" onChange={e => setFile(e.target.files?.[0] || null)}/>
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="input" onChange={e => setFile(e.target.files?.[0] || null)}/>
             {file && <p className="mt-1 text-[10px] text-gold">Selected: {file.name}</p>}
           </div>
           <button className="btn-gold w-full sm:min-w-56" disabled={busy || loading} onClick={submit}>{busy ? t('Submitting…') : pkg ? `Submit · ${t(pkg.label)}` : t('Select a package first')}</button>
