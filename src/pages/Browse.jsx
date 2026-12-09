@@ -38,11 +38,11 @@ export default function Browse() {
     <main className="premium-page mx-auto max-w-[1440px] space-y-6 px-3 py-6 sm:px-5 md:px-7">
       <section className="page-intro-panel">
         <div>
-          <p className="premium-eyebrow">THE COLLECTION</p>
+          <p className="premium-eyebrow">{t('THE COLLECTION')}</p>
           <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{t('Discover Stories.')}</h1>
           <p className="mt-2 max-w-xl text-sm text-gray-400">{t('Find your next favourite movie or series in the Hentai Kabar collection.')}</p>
         </div>
-        <div className="intro-count"><strong>{movies ? results.length : '—'}</strong><span>titles</span></div>
+        <div className="intro-count"><strong>{movies ? results.length : '—'}</strong><span>{t('titles')}</span></div>
       </section>
       <section className="filter-panel space-y-4">
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
