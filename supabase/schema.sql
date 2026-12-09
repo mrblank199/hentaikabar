@@ -155,69 +155,88 @@ alter table public.watchlist enable row level security;
 alter table public.movie_requests enable row level security;
 alter table public.site_settings enable row level security;
 
--- profiles: read-only from client (own row or admin). NO client writes.
+-- Remove legacy policies before defining the intended least-privilege set.
+drop policy if exists "Users can update own profile" on public.profiles;
+drop policy if exists "Users can view own profile" on public.profiles;
 drop policy if exists profiles_select on public.profiles;
-create policy profiles_select on public.profiles for select to authenticated
-  using (id = auth.uid() or public.is_admin());
-
--- movies / episodes base tables: admin only
+drop policy if exists "Public read access" on public.movies;
 drop policy if exists movies_admin_all on public.movies;
+drop policy if exists "Public read access" on public.episodes;
+drop policy if exists episodes_admin_all on public.episodes;
+drop policy if exists "Users insert own requests" on public.topup_requests;
+drop policy if exists "Users view own requests" on public.topup_requests;
+drop policy if exists topup_select on public.topup_requests;
+drop policy if exists topup_insert on public.topup_requests;
+drop policy if exists "Users manage own unlocks" on public.unlocked_downloads;
+drop policy if exists unlocked_select on public.unlocked_downloads;
+drop policy if exists "Users manage own watchlist" on public.watchlist;
+drop policy if exists watchlist_select on public.watchlist;
+drop policy if exists watchlist_insert on public.watchlist;
+drop policy if exists watchlist_delete on public.watchlist;
+drop policy if exists "Users insert own requests" on public.movie_requests;
+drop policy if exists "Users view own requests" on public.movie_requests;
+drop policy if exists mreq_select on public.movie_requests;
+drop policy if exists mreq_insert on public.movie_requests;
+drop policy if exists mreq_admin_update on public.movie_requests;
+drop policy if exists "Public read access" on public.site_settings;
+drop policy if exists "Public read site_settings" on public.site_settings;
+drop policy if exists settings_select on public.site_settings;
+drop policy if exists settings_admin_write on public.site_settings;
+
+-- Profiles: users may read only their own row; admins may read all rows.
+create policy profiles_select on public.profiles for select to authenticated
+  using (id = (select auth.uid()) or public.is_admin());
+
+-- Base content tables are admin-only. Public browsing uses the safe views below.
 create policy movies_admin_all on public.movies for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
-drop policy if exists episodes_admin_all on public.episodes;
 create policy episodes_admin_all on public.episodes for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
--- topup_requests
-drop policy if exists topup_select on public.topup_requests;
+-- Top-up requests: owner can submit/read; admins can read and decide via RPC.
 create policy topup_select on public.topup_requests for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
-drop policy if exists topup_insert on public.topup_requests;
+  using (user_id = (select auth.uid()) or public.is_admin());
 create policy topup_insert on public.topup_requests for insert to authenticated
-  with check (user_id = auth.uid() and status = 'PENDING');
+  with check (user_id = (select auth.uid()) and status = 'PENDING');
 
--- unlocked_downloads: read own only (writes via RPC)
-drop policy if exists unlocked_select on public.unlocked_downloads;
+-- Unlock history is read-only to the owner; changes happen through guarded RPCs.
 create policy unlocked_select on public.unlocked_downloads for select to authenticated
-  using (user_id = auth.uid());
+  using (user_id = (select auth.uid()));
 
--- watchlist
-drop policy if exists watchlist_select on public.watchlist;
-create policy watchlist_select on public.watchlist for select to authenticated using (user_id = auth.uid());
-drop policy if exists watchlist_insert on public.watchlist;
-create policy watchlist_insert on public.watchlist for insert to authenticated with check (user_id = auth.uid());
-drop policy if exists watchlist_delete on public.watchlist;
-create policy watchlist_delete on public.watchlist for delete to authenticated using (user_id = auth.uid());
+-- Watchlist: each user manages only their own entries.
+create policy watchlist_select on public.watchlist for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy watchlist_insert on public.watchlist for insert to authenticated
+  with check (user_id = (select auth.uid()));
+create policy watchlist_delete on public.watchlist for delete to authenticated
+  using (user_id = (select auth.uid()));
 
--- movie_requests
-drop policy if exists mreq_select on public.movie_requests;
+-- Movie requests: owner submits/views; admins update status.
 create policy mreq_select on public.movie_requests for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
-drop policy if exists mreq_insert on public.movie_requests;
+  using (user_id = (select auth.uid()) or public.is_admin());
 create policy mreq_insert on public.movie_requests for insert to authenticated
-  with check (user_id = auth.uid() and status = 'PENDING');
-drop policy if exists mreq_admin_update on public.movie_requests;
+  with check (user_id = (select auth.uid()) and status = 'PENDING');
 create policy mreq_admin_update on public.movie_requests for update to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
--- site_settings: public read, admin write
-drop policy if exists settings_select on public.site_settings;
+-- Site settings are public-readable; only admins can modify them.
 create policy settings_select on public.site_settings for select to anon, authenticated using (true);
-drop policy if exists settings_admin_write on public.site_settings;
 create policy settings_admin_write on public.site_settings for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- TABLE PRIVILEGES (defence in depth) ----------
-revoke all on public.profiles, public.movies, public.episodes, public.topup_requests,
-  public.unlocked_downloads, public.watchlist, public.movie_requests, public.site_settings from anon, authenticated;
-grant select on public.profiles to authenticated;                      -- no update/insert/delete
-grant select, insert, update, delete on public.movies, public.episodes to authenticated; -- RLS: admin only
+revoke all on table public.profiles, public.movies, public.episodes, public.topup_requests,
+  public.unlocked_downloads, public.watchlist, public.movie_requests, public.site_settings
+  from public, anon, authenticated;
+grant select on public.profiles to authenticated;
+grant select, insert, update, delete on public.movies, public.episodes to authenticated;
 grant select, insert on public.topup_requests to authenticated;
 grant select on public.unlocked_downloads to authenticated;
 grant select, insert, delete on public.watchlist to authenticated;
 grant select, insert, update on public.movie_requests to authenticated;
-grant select on public.site_settings to anon;
-grant select, insert, update, delete on public.site_settings to authenticated;
+grant select on public.site_settings to anon, authenticated;
+grant insert, update, delete on public.site_settings to authenticated;
+revoke all on public.public_movies, public.public_episodes from public, anon, authenticated;
 grant select on public.public_movies, public.public_episodes to anon, authenticated;
 
 -- ---------- RPC FUNCTIONS (SECURITY DEFINER, row locking) ----------
