@@ -295,7 +295,7 @@ begin
 end $$;
 
 create or replace function public.daily_checkin() returns integer
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 declare
   prof public.profiles;
   today date := (now() at time zone 'Asia/Yangon')::date;
@@ -310,10 +310,8 @@ begin
   if configured is not null and configured ~ '^[0-9]+$' then
     reward := greatest(1, least(configured::integer, 1000));
   end if;
-  if prof.coins < cost then raise exception 'INSUFFICIENT_COINS'; end if;
-  update public.profiles set coins = coins - cost where id = prof.id;
-  insert into public.unlocked_downloads(user_id, target_id, is_episode) values (prof.id, p_target_id, p_is_episode);
-  return v;
+  update public.profiles set coins = coins + reward, last_checkin_date = today where id = prof.id;
+  return reward;
 end $$;
 
 create or replace function public.approve_topup(p_request_id uuid) returns jsonb
@@ -335,7 +333,7 @@ begin
 end $$;
 
 create or replace function public.reject_topup(p_request_id uuid) returns void
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 declare r public.topup_requests;
 begin
   if not (public.is_admin() or public.is_service()) then raise exception 'FORBIDDEN'; end if;
@@ -343,7 +341,7 @@ begin
   if not found then raise exception 'REQUEST_NOT_FOUND'; end if;
   if r.status <> 'PENDING' then raise exception 'ALREADY_PROCESSED'; end if;
   update public.topup_requests set status = 'REJECTED' where id = r.id;
-end $;
+end $$;
 
 create or replace function public.increment_view_count(p_movie_id uuid) returns void
 language sql security definer set search_path = public as $$
@@ -378,7 +376,7 @@ end $$;
 
 -- Validate top-up package identity and receipt ownership server-side.
 create or replace function public.validate_topup_request()
-returns trigger language plpgsql security definer set search_path = public as $
+returns trigger language plpgsql security definer set search_path = public as $$
 declare
   expected_coins integer := 0;
   expected_days integer := 0;
@@ -407,13 +405,13 @@ begin
     else expected_price := '8,000 Ks'; end if;
   end if;
 
-  if new.package_label <> expected_label or coalesce(new.coins,0) <> expected_coins
-     or coalesce(new.vip_days,0) <> expected_days or coalesce(new.price,'') <> expected_price
+  if new.package_label <> expected_label or coalesce(new.coins, 0) <> expected_coins
+     or coalesce(new.vip_days, 0) <> expected_days or coalesce(new.price, '') <> expected_price
      or new.status <> 'PENDING' then raise exception 'TOPUP_PACKAGE_MISMATCH'; end if;
-  if new.receipt_path is null or split_part(new.receipt_path,'/',1) <> auth.uid()::text
+  if new.receipt_path is null or split_part(new.receipt_path, '/', 1) <> auth.uid()::text
      or position('/' in new.receipt_path) = 0 then raise exception 'INVALID_RECEIPT_PATH'; end if;
   return new;
-end $;
+end $$;
 drop trigger if exists validate_topup_request_before_insert on public.topup_requests;
 create trigger validate_topup_request_before_insert before insert on public.topup_requests
 for each row execute function public.validate_topup_request();
@@ -452,12 +450,6 @@ create policy receipts_read on storage.objects for select to authenticated
   using (bucket_id = 'receipts' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
 
 grant execute on all functions in schema public to service_role;
- then
-    reward := greatest(1, least(configured::integer, 1000));
-  end if;
-  update public.profiles set coins = coins + reward, last_checkin_date = today where id = prof.id;
-  return reward;
-end $;
 
 create or replace function public.unlock_download(p_target_id uuid, p_is_episode boolean default false)
 returns text language plpgsql security definer set search_path = public as $$
