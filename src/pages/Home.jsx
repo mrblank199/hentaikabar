@@ -10,7 +10,7 @@ const toProxyUrl = (url) =>
 function Hero({ m }) {
   const posterSrc = toProxyUrl(m.poster_url)
   return (
-    <div className="relative rounded-2xl overflow-hidden min-h-[320px] md:min-h-[420px] flex items-end bg-card">
+    <div className="relative rounded-2xl overflow-hidden min-h-[250px] md:min-h-[420px] flex items-end bg-card">
       {posterSrc && <img src={posterSrc} alt="" className="absolute inset-0 h-full w-full object-cover" />}
       <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-r from-bg/90 via-transparent to-transparent" />
@@ -50,8 +50,12 @@ export default function Home() {
 
   const filtered = useMemo(() => (movies || []).filter((m) =>
     (genre === 'All' || parseGenres(m.genre).some((g) => g.toLowerCase() === genre.toLowerCase())) &&
-    (!q || m.title.toLowerCase().includes(q) || (m.genre || '').toLowerCase().includes(q))
+    (!q || (m.title || '').toLowerCase().includes(q) || (m.description || '').toLowerCase().includes(q) || (m.genre || '').toLowerCase().includes(q))
   ), [movies, genre, q])
+
+  const latestItems = useMemo(() => [...filtered].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 10), [filtered])
+  const trendingItems = useMemo(() => [...filtered].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 10), [filtered])
+  const seriesItems = useMemo(() => filtered.filter((m) => m.content_type === 'SERIES').slice(0, 10), [filtered])
 
   const continueItems = useMemo(() => {
     if (!movies) return []
@@ -65,7 +69,7 @@ export default function Home() {
 
   return (
     <main className="max-w-7xl mx-auto px-3 py-4 space-y-6">
-      {!movies ? <div className="h-[320px] rounded-2xl skeleton" /> : movies[0] && !q && <Hero m={movies[0]} />}
+      {!movies ? <div className="h-[250px] md:h-[420px] rounded-2xl skeleton" /> : movies[0] && !q && <Hero m={movies[0]} /> }
 
       {continueItems.length > 0 && !q && (
         <section>
@@ -103,21 +107,21 @@ export default function Home() {
         <section className="space-y-3">
           <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-pink font-bold">Fresh drops</p><h2 className="text-lg font-bold">Latest Releases</h2></div><Link to="/browse?sort=newest" className="text-xs text-pink">See all →</Link></div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {!movies ? Array.from({length:5},(_,i)=><CardSkeleton key={i}/>) : [...filtered].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10).map(m=><MovieCard key={m.id} movie={m}/>)}
+            {!movies ? Array.from({length:4},(_,i)=><CardSkeleton key={i}/>) : latestItems.length ? latestItems.map(m=><MovieCard key={m.id} movie={m}/>) : <p className="col-span-full text-sm text-gray-500 py-5">No titles in this genre yet.</p>}
           </div>
         </section>
         <section className="space-y-3">
           <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-gold font-bold">Most watched</p><h2 className="text-lg font-bold">Trending Now</h2></div><Link to="/browse?sort=trending" className="text-xs text-pink">See all →</Link></div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {!movies ? Array.from({length:5},(_,i)=><CardSkeleton key={i}/>) : [...filtered].sort((a,b)=>(b.views||0)-(a.views||0)).slice(0,10).map(m=><MovieCard key={m.id} movie={m}/>)}
+            {!movies ? Array.from({length:4},(_,i)=><CardSkeleton key={i}/>) : trendingItems.length ? trendingItems.map(m=><MovieCard key={m.id} movie={m}/>) : <p className="col-span-full text-sm text-gray-500 py-5">No titles in this genre yet.</p>}
           </div>
         </section>
-        <section className="space-y-3">
+        {seriesItems.length > 0 && <section className="space-y-3">
           <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-blue-400 font-bold">Long-form stories</p><h2 className="text-lg font-bold">Series</h2></div><Link to="/browse?type=series" className="text-xs text-pink">See all →</Link></div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {!movies ? Array.from({length:5},(_,i)=><CardSkeleton key={i}/>) : filtered.filter(m=>m.content_type==='SERIES').slice(0,10).map(m=><MovieCard key={m.id} movie={m}/>)}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
+            {seriesItems.map(m=><MovieCard key={m.id} movie={m}/>)}
           </div>
-        </section>
+        </section>}
       </>}
 
       <section className="space-y-3">
