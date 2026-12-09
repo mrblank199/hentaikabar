@@ -1,90 +1,93 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth, useSettings } from '../context/AppContext'
 
 const KEY = 'sf_popad_last'
 const INTERVAL = 10 * 60 * 1000
-
-// VPN ပိတ်ထားလို့ ExoClick Script Block ခံရရင် အစားထိုးပွင့်မည့် Adsterra Direct Link (Smartlink) ရှိရင် ဒီမှာထည့်ပါ
-const FALLBACK_DIRECT_LINK = ''
+const INITIAL_DELAY = 30 * 1000
 
 export default function PopUpAd() {
   const { vip, loading, user, profile } = useAuth()
   const { settings, loaded } = useSettings()
+  const [open, setOpen] = useState(false)
   const url = (settings.popup_ad_url || '').trim()
-  const injectedRef = useRef(false)
   const isCheckingVip = loading || Boolean(user && !profile)
 
   useEffect(() => {
-    // 1. VIP ဖြစ်သွားရင် ကြော်ငြာ Script ကြိုဝင်ထားမိပါက Listener ပါ ပျောက်အောင် ရှင်းထုတ်မည်
-    if (vip) {
-      window.ad_idzone = null
-      document.querySelectorAll('script[data-sf-ad="1"]').forEach((el) => el.remove())
-      if (injectedRef.current) {
-        injectedRef.current = false
-        window.location.reload()
-      }
-      return
+    setOpen(false)
+
+    if (isCheckingVip || vip || !loaded || !/^https:\/\//i.test(url)) return
+
+    let lastShown = 0
+    try {
+      lastShown = Number(localStorage.getItem(KEY) || 0)
+    } catch {
+      // Storage may be unavailable; the popup still works for this page view.
     }
 
-    if (isCheckingVip || !loaded || !/^https:\/\//i.test(url)) return
+    if (Date.now() - lastShown < INTERVAL) return
 
-    const last = Number(localStorage.getItem(KEY) || 0)
-    if (Date.now() - last < INTERVAL) return
-
-    let clickFallbackHandler = null
-
-    if (url.includes('pemsrv.com') || url.includes('exoclick')) {
-      window.ad_idzone = '6125788'
-      window.ad_popup_fallback = false
-      window.ad_popup_force = false
-      window.ad_chrome_enabled = true
-      window.ad_new_tab = false
-      window.ad_frequency_period = 60
-      window.ad_frequency_count = 1
-      window.ad_trigger_method = 3
-      window.ad_trigger_delay = 0
-      window.ad_capping_enabled = true
-    }
-
-    const s = document.createElement('script')
-    s.src = url
-    s.async = true
-    s.dataset.sfAd = '1'
-
-    // Script အမှန်တကယ် Load ဖြစ်မှသာ 10 မိနစ် Timer စမှတ်မည်
-    s.onload = () => {
-      injectedRef.current = true
-      localStorage.setItem(KEY, String(Date.now()))
-    }
-
-    // VPN ပိတ်ထားလို့ ISP က Script ကို Block ချလိုက်ရင် Click နှိပ်ချိန်မှာ Fallback Link ဖွင့်ပေးမည်
-    s.onerror = () => {
-      if (s.parentNode) s.remove()
-
-      clickFallbackHandler = () => {
-        if (vip) return
-        const currentLast = Number(localStorage.getItem(KEY) || 0)
-        if (Date.now() - currentLast < INTERVAL) return
-
+    const timer = window.setTimeout(() => {
+      if (vip) return
+      setOpen(true)
+      try {
         localStorage.setItem(KEY, String(Date.now()))
-        document.removeEventListener('click', clickFallbackHandler)
-
-        const targetUrl = /^https:\/\//i.test(FALLBACK_DIRECT_LINK) ? FALLBACK_DIRECT_LINK : '/topup'
-        window.open(targetUrl, '_blank', 'noopener,noreferrer')
+      } catch {
+        // Do not block the ad when browser storage is disabled.
       }
+    }, INITIAL_DELAY)
 
-      document.addEventListener('click', clickFallbackHandler, { once: true })
-    }
-
-    document.body.appendChild(s)
-
-    return () => {
-      if (s.parentNode) s.remove()
-      if (clickFallbackHandler) {
-        document.removeEventListener('click', clickFallbackHandler)
-      }
-    }
+    return () => window.clearTimeout(timer)
   }, [isCheckingVip, loaded, vip, url])
 
-  return null
+  if (isCheckingVip || vip || !open || !/^https:\/\//i.test(url)) return null
+
+  return (
+    <div
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4"
+      role="presentation"
+      onClick={() => setOpen(false)}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sponsor-popup-title"
+        className="relative w-full max-w-sm rounded-2xl border border-white/10 bg-[#151520] p-5 text-center shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Close advertisement"
+          className="absolute right-3 top-3 rounded-full px-2 py-1 text-xl text-gray-400 hover:bg-white/10 hover:text-white"
+        >
+          ×
+        </button>
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-gray-500">
+          Sponsored
+        </p>
+        <h2 id="sponsor-popup-title" className="mb-2 pr-5 text-lg font-bold text-white">
+          Advertisement
+        </h2>
+        <p className="mb-5 text-sm text-gray-400">
+          Support Hentai Kabar by visiting our sponsor.
+        </p>
+        <a
+          href={url}
+          target="_blank"
+          rel="sponsored noopener noreferrer"
+          onClick={() => setOpen(false)}
+          className="block rounded-xl bg-pink px-4 py-3 text-sm font-bold text-white"
+        >
+          Visit Sponsor ↗
+        </a>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="mt-3 w-full rounded-xl px-4 py-2 text-sm text-gray-400 hover:bg-white/5"
+        >
+          Close
+        </button>
+      </section>
+    </div>
+  )
 }
