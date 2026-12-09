@@ -664,3 +664,125 @@ html[data-theme="light"] .movie-card-title:hover { color: #b52b78 !important; }
 @media (prefers-reduced-motion: reduce) {
   .movie-card-art, .movie-card-poster img, .movie-card-save { transition: none !important; }
 }
+
+
+/* Final light-mode token layer: semantic Tailwind surfaces follow the selected theme. */
+:root {
+  --hk-bg-rgb: 9 9 15;
+  --hk-card-rgb: 18 18 26;
+  --hk-page-bg: #09090f;
+  --hk-card-bg: #12121a;
+  --hk-text: #f3f4f6;
+  --hk-muted-text: #a1a1aa;
+  --hk-line: rgba(255,255,255,.10);
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --hk-bg-rgb: 247 248 252;
+  --hk-card-rgb: 255 255 255;
+  --hk-page-bg: #f7f8fc;
+  --hk-card-bg: #ffffff;
+  --hk-text: #292636;
+  --hk-muted-text: #716d7d;
+  --hk-line: #e4e5ed;
+}
+html[data-theme="light"],
+html[data-theme="light"] body,
+html[data-theme="light"] #root {
+  min-height: 100%;
+  background: var(--hk-page-bg) !important;
+  color: var(--hk-text);
+}
+html[data-theme="light"] main,
+html[data-theme="light"] .home-shell,
+html[data-theme="light"] .premium-page,
+html[data-theme="light"] .page-shell {
+  background-color: var(--hk-page-bg);
+  color: var(--hk-text);
+}
+
+/* Catch literal Tailwind dark surfaces used by pages, dialogs and nested panels. */
+html[data-theme="light"] [class~="bg-bg"],
+html[data-theme="light"] [class~="bg-card"],
+html[data-theme="light"] [class~="bg-black"],
+html[data-theme="light"] [class~="bg-gray-950"],
+html[data-theme="light"] [class~="bg-gray-900"],
+html[data-theme="light"] [class~="bg-gray-800"],
+html[data-theme="light"] [class*="bg-[#0"],
+html[data-theme="light"] [class*="bg-[#1"],
+html[data-theme="light"] [class*="bg-[#2"] {
+  background-color: var(--hk-card-bg) !important;
+  border-color: var(--hk-line) !important;
+}
+html[data-theme="light"] [class*="border-white/"],
+html[data-theme="light"] [class*="border-white\\/"] {
+  border-color: var(--hk-line) !important;
+}
+html[data-theme="light"] [class*="bg-white/"],
+html[data-theme="light"] [class*="bg-white\\/"] {
+  background-color: #f0eff5 !important;
+}
+
+/* Readable default text; keep branded actions, poster overlays and status chips intact. */
+html[data-theme="light"] main [class~="text-white"],
+html[data-theme="light"] main [class*="text-white/"],
+html[data-theme="light"] main [class~="text-gray-100"],
+html[data-theme="light"] main [class~="text-gray-200"],
+html[data-theme="light"] main [class~="text-gray-300"] {
+  color: var(--hk-text) !important;
+}
+html[data-theme="light"] main [class~="text-gray-400"],
+html[data-theme="light"] main [class~="text-gray-500"],
+html[data-theme="light"] main [class*="text-gray-400/"],
+html[data-theme="light"] main [class*="text-gray-500/"] {
+  color: var(--hk-muted-text) !important;
+}
+html[data-theme="light"] main :is(button, a).btn-red,
+html[data-theme="light"] main :is(button, a).btn-gold,
+html[data-theme="light"] main :is(button, a).btn-ghost,
+html[data-theme="light"] main .hero-primary,
+html[data-theme="light"] main .editorial-watch,
+html[data-theme="light"] main .request-submit,
+html[data-theme="light"] main .signup-action,
+html[data-theme="light"] main .profile-menu-primary,
+html[data-theme="light"] main button.bg-pink,
+html[data-theme="light"] main button.bg-gold,
+html[data-theme="light"] .movie-card-type,
+html[data-theme="light"] .movie-card-quality,
+html[data-theme="light"] .movie-card-save,
+html[data-theme="light"] .poster-vignette,
+html[data-theme="light"] .editorial-poster-shade {
+  color: #fff !important;
+}
+
+/* Inputs and data-entry controls use the same light surface everywhere. */
+html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="light"] textarea,
+html[data-theme="light"] select,
+html[data-theme="light"] .input {
+  color: #292636 !important;
+  background: #fff !important;
+  border-color: #dedbe5 !important;
+  color-scheme: light;
+}
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color: #9691a0 !important;
+}
+html[data-theme="light"] :is(.profile-menu, [role="dialog"], .modal) {
+  color: #292636;
+  background-color: #fff;
+  border-color: #e4e5ed;
+}
+html[data-theme="light"] .premium-header {
+  background: rgba(255,255,255,.96) !important;
+  border-color: #e4e5ed !important;
+}
+html[data-theme="light"] .premium-bottom-nav {
+  background: rgba(255,255,255,.97) !important;
+  border-color: #e4e5ed !important;
+}
+html[data-theme="light"] .movie-card-title { color: #292636 !important; }
+html[data-theme="light"] .movie-card-genres span { color: #625d70; }
+html[data-theme="light"] .movie-card-details { color: #777184; }
+html[data-theme="light"] .movie-card-art { border-color: #e2dfeb; }
