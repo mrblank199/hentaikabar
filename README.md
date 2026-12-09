@@ -76,7 +76,11 @@ sudo journalctl -u streamflix-bot -f
 | `/requests`, `/done_req <id>`, `/stats` | Requests and stats |
 | `/setmarquee <text\|off>`, `/setad <url\|off>`, `/setpay <kpay\|wave> <info>` | Site settings |
 
-## Database migrations\n\nApply migrations in timestamp order. The access-control migration removes old permissive policies and grants; the top-up migration validates package values and serializes daily check-ins. Do not rerun the original schema file on a live database as a substitute for migrations.\n\n## Security notes
+## Database migrations
+
+Apply migrations in timestamp order. The access-control migration removes old permissive policies and grants; the top-up migration validates package values and serializes daily check-ins. Do not rerun the original schema file on a live database as a substitute for migrations.
+
+## Security notes
 - The frontend only uses the anon key. `service_role` lives only in `bot/.env`.
 - Browsing uses the views `public_movies` and `public_episodes`, which hide `url_1080p` and `download_url`. Base tables are admin-only through RLS.
 - Coins, VIP and admin flags can't be written by the client (no UPDATE privilege on `profiles`). All changes go through `SECURITY DEFINER` RPCs that use `FOR UPDATE` row locks.
