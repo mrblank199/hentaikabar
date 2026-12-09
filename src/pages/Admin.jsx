@@ -72,8 +72,14 @@ function Episodes({ series }) {
       <form onSubmit={save} className="grid grid-cols-2 gap-2">
         <input className="input" type="number" min="1" required placeholder="Ep #" value={form.episode_number} onChange={set('episode_number')} />
         <input className="input" placeholder="Title" value={form.title || ''} onChange={set('title')} />
-        <input className="input col-span-2" placeholder="480p URL" value={form.url_480p || ''} onChange={set('url_480p')} />
-        <input className="input col-span-2" placeholder="1080p URL" value={form.url_1080p || ''} onChange={set('url_1080p')} />
+        <input className="input col-span-2" placeholder="480p URL (optional legacy URL)" value={form.url_480p || ''} onChange={set('url_480p')} />
+        <label className="col-span-2 text-xs text-gray-400">Or upload 480p video to Cloudflare (max 200 MB)
+          <input className="input mt-1" type="file" accept="video/*" onChange={(e) => setVideo480File(e.target.files?.[0] || null)} />
+        </label>
+        <input className="input col-span-2" placeholder="1080p URL (optional legacy URL)" value={form.url_1080p || ''} onChange={set('url_1080p')} />
+        <label className="col-span-2 text-xs text-gray-400">Or upload 1080p video to Cloudflare (max 200 MB)
+          <input className="input mt-1" type="file" accept="video/*" onChange={(e) => setVideo1080File(e.target.files?.[0] || null)} />
+        </label>
         <input className="input" placeholder="Download URL" value={form.download_url || ''} onChange={set('download_url')} />
         <input className="input" type="number" min="0" placeholder="Coin cost" value={form.coin_cost} onChange={set('coin_cost')} />
         <button className="btn-red col-span-2">{editId ? 'Update Episode' : 'Add Episode'}</button>
