@@ -51,7 +51,7 @@ export default function Navbar() {
   return (
     <header className="premium-header sticky top-0 z-50">
       <div className="site-header-inner mx-auto max-w-[1440px] px-4 py-3 sm:px-6 md:px-8">
-        <Link to="/" className="site-brand" aria-label="Hentai Kabar home"><span>Hentai Kabar</span></Link>
+        <Link to="/" className="site-brand" aria-label="Hentai Kabar home"><span><b>Hentai</b> Kabar</span></Link>
         <nav className="site-desktop-nav hidden lg:flex items-center gap-1" aria-label="Main navigation">
           <Link to="/" className={navClass('/')}>Home</Link>
           <Link to="/browse" className={navClass('/browse')}>Discover</Link>
