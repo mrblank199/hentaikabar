@@ -276,7 +276,7 @@ async def publish_photo(m: Message):
         await m.answer(f"❌ Publish failed: {esc(e)}", parse_mode="HTML")
 
 
-async def upload_stream_video(file_bytes: bytes, filename: str):
+async def upload_stream_video(file_bytes: bytes, filename: str, mime_type: str = "video/mp4"):
     if not CLOUDFLARE_ACCOUNT_ID or not CLOUDFLARE_API_TOKEN:
         raise RuntimeError("Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in bot .env first.")
     api = f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/stream"
@@ -284,14 +284,14 @@ async def upload_stream_video(file_bytes: bytes, filename: str):
     async with aiohttp.ClientSession() as session:
         async with session.post(api + "/direct_upload", headers=headers, json={
             "maxDurationSeconds": 7200, "requireSignedURLs": True,
-            "allowedOrigins": ["hentaikabar.vercel.app"],
+            "allowedOrigins": ["hentaikabar.vercel.app", "hentaikabar-git-feature-cloudflare-streaming-mrblank199.vercel.app"],
         }) as response:
             payload = await response.json()
             if response.status >= 300 or not payload.get("success"):
                 raise RuntimeError("Cloudflare could not create upload URL.")
         upload = payload["result"]
         form = aiohttp.FormData()
-        form.add_field("file", file_bytes, filename=filename, content_type="video/mp4")
+        form.add_field("file", file_bytes, filename=filename, content_type=mime_type or "video/mp4")
         async with session.post(upload["uploadURL"], data=form) as response:
             if response.status >= 300:
                 raise RuntimeError(f"Cloudflare video upload failed ({response.status}).")
@@ -324,7 +324,7 @@ async def publish_cloudflare_video(m: Message):
         status = await m.answer("⏳ Downloading from Telegram and uploading to Cloudflare…")
         telegram_file = await m.bot.get_file(video.file_id)
         downloaded = await m.bot.download_file(telegram_file.file_path)
-        stream_ref = await upload_stream_video(downloaded.getvalue(), video.file_name or "video.mp4")
+        stream_ref = await upload_stream_video(downloaded.getvalue(), video.file_name or "video.mp4", video.mime_type or "video/mp4")
         column = "url_480p" if quality == "480" else "url_1080p"
         await db(lambda: sb.table(table).update({column: stream_ref}).eq("id", row_id).execute())
         await status.edit_text(f"✅ {quality}p Cloudflare video uploaded and linked.")

@@ -122,8 +122,12 @@ export default function Watch() {
     const { data, error } = await supabase.functions.invoke('streaming', {
       body: { action: 'playback', target_id: target.id, is_episode: isSeries, quality: '1080' },
     })
-    if (error || data?.error) {
-      const message = data?.error || error?.message || 'Playback request failed'
+    let result = data
+    if (error?.context && typeof error.context.clone === 'function') {
+      try { result = await error.context.clone().json() } catch { /* use SDK error below */ }
+    }
+    if (error || result?.error) {
+      const message = result?.error || error?.message || 'Playback request failed'
       if (message.includes('NOT_AUTHENTICATED')) openAuth('login')
       else if (message.includes('COINS_INSUFFICIENT')) { await refreshProfile(); setModal('coins') }
       else if (message.includes('NO_1080P_AVAILABLE')) toast.info('1080p is not available for this title yet.')
@@ -134,7 +138,7 @@ export default function Watch() {
       await refreshProfile()
       toast.success('1080p unlocked. ' + data.coins_charged + ' coin(s) used.')
     }
-    return data
+    return result
   }
 
   const selectQuality = async (q, silent = false) => {
