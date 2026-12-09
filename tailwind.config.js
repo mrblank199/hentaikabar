@@ -4,8 +4,8 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#0A0A0F',
-        card: '#12121A',
+        bg: 'rgb(var(--hk-bg-rgb) / <alpha-value>)',
+        card: 'rgb(var(--hk-card-rgb) / <alpha-value>)',
         pink: '#D938B8',
         gold: '#F59E0B',
       },
