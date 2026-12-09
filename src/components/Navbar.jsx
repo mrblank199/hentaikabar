@@ -7,7 +7,7 @@ import { fmtDate, todayYangon, vipDaysLeft } from '../lib/utils'
 export default function Navbar() {
   const { user, profile, vip, isAdmin, openAuth, signOut, refreshProfile } = useAuth()
   const { settings } = useSettings()
-  const { language, setLanguage, theme, setTheme, t } = useLanguage()
+  const { language, setLanguage, t } = useLanguage()
   const toast = useToast()
   const navigate = useNavigate()
   const location = useLocation()
@@ -91,13 +91,6 @@ export default function Navbar() {
                       <div className="grid grid-cols-2 gap-2">
                         <button type="button" onClick={async () => { await setLanguage('en'); toast.success('Language updated'); }} className={`rounded-lg border px-3 py-2.5 font-bold transition ${language === 'en' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>English · EN</button>
                         <button type="button" onClick={async () => { await setLanguage('mm'); toast.success('ဘာသာစကား ပြောင်းလဲပြီးပါပြီ'); }} className={`rounded-lg border px-3 py-2.5 font-bold transition ${language === 'mm' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>မြန်မာ · MM</button>
-                      </div>
-                    </section>
-                    <section>
-                      <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-500">{t('Appearance')}</p>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button type="button" onClick={async () => { await setTheme('light'); toast.success('Light mode enabled'); }} aria-pressed={theme === 'light'} className={`rounded-lg border px-3 py-2.5 font-bold transition ${theme === 'light' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}><span aria-hidden="true">☀ </span>{t('Light')}</button>
-                        <button type="button" onClick={async () => { await setTheme('dark'); toast.success('Dark mode enabled'); }} aria-pressed={theme === 'dark'} className={`rounded-lg border px-3 py-2.5 font-bold transition ${theme === 'dark' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}><span aria-hidden="true">☾ </span>{t('Dark')}</button>
                       </div>
                     </section>
                   </div>}
