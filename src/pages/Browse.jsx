@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { parseGenres } from '../lib/utils'
-import MovieCard, { CardSkeleton } from '../components/MovieCard'
+import MovieCard, { CardSkeleton } from '../components/MovieCard'\nimport BannerAd from '../components/BannerAd'
 
 export default function Browse() {
   const [params, setParams] = useSearchParams()
@@ -57,7 +57,7 @@ export default function Browse() {
           </div>
         </div>
       </section>
-      <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-widest text-gray-500">{q ? `Results for “${q}”` : genre === 'All' ? 'All titles' : genre}</p><span className="text-xs text-gray-500">{movies ? results.length : '…'} results</span></div>
+      <BannerAd />\n      <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-widest text-gray-500">{q ? `Results for “${q}”` : genre === 'All' ? 'All titles' : genre}</p><span className="text-xs text-gray-500">{movies ? results.length : '…'} results</span></div>
       {!movies ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">{Array.from({length:12},(_,i)=><CardSkeleton key={i}/>)}</div>
         : results.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">{results.map(m=><MovieCard key={m.id} movie={m}/>)}</div>
         : <div className="empty-premium"><p className="text-4xl mb-3">⌕</p><p className="font-bold text-white">No titles found</p><p className="text-sm text-gray-500 mt-1">Try another genre or search term.</p><Link to="/" className="inline-flex mt-4 text-pink text-sm font-bold">Back to Home ↗</Link></div>}
