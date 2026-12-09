@@ -9,24 +9,47 @@ const toProxyUrl = (url) =>
 
 function Hero({ m }) {
   const posterSrc = toProxyUrl(m.poster_url)
+  const genres = parseGenres(m.genre).slice(0, 3)
+
   return (
-    <div className="relative rounded-2xl overflow-hidden min-h-[250px] md:min-h-[420px] flex items-end bg-card">
-      {posterSrc && <img src={posterSrc} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-      <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-r from-bg/90 via-transparent to-transparent" />
-      <div className="relative p-4 md:p-8 max-w-xl">
-        <div className="flex items-center gap-2 mb-2 flex-wrap">
-          <span className={`pill font-bold ${m.content_type === 'SERIES' ? 'bg-blue-600' : 'bg-pink'}`}>{m.content_type}</span>
-          <span className="pill bg-white/15">👁 {m.views}</span>
-          {parseGenres(m.genre).slice(0, 3).map((g) => <span key={g} className="pill bg-white/10">{g}</span>)}
-        </div>
-        <h1 className="text-2xl md:text-4xl font-extrabold mb-2">{m.title}</h1>
-        <p className="text-sm text-gray-300 line-clamp-2 mb-4 leading-relaxed">{m.description}</p>
-        <div className="flex gap-2 flex-wrap">
-          <Link to={`/watch/${m.id}`} className="btn-red">▶ Watch Free (480p)</Link>
-          {m.has_1080p && <Link to={`/watch/${m.id}?q=1080`} className="btn-gold">👑 1080p VIP</Link>}
+    <section className="home-hero relative isolate overflow-hidden rounded-[1.6rem] border border-white/10 bg-card shadow-2xl">
+      {posterSrc && <img src={posterSrc} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#09090f] via-[#09090f]/90 to-[#09090f]/25" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#09090f] via-transparent to-black/20" />
+      <div className="absolute -right-16 -top-20 -z-10 h-72 w-72 rounded-full bg-pink/20 blur-[100px]" />
+      <div className="relative flex min-h-[330px] items-end px-5 py-7 sm:min-h-[390px] sm:px-8 sm:py-9 md:min-h-[460px] md:px-12">
+        <div className="max-w-2xl">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-pink/30 bg-black/45 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.22em] text-pink backdrop-blur">
+            <span className="h-1.5 w-1.5 rounded-full bg-pink shadow-[0_0_12px_#D938B8]" />
+            Featured tonight
+          </div>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className={`rounded-md px-2.5 py-1 text-[10px] font-black tracking-wider ${m.content_type === 'SERIES' ? 'bg-blue-500 text-white' : 'bg-pink text-white'}`}>{m.content_type || 'MOVIE'}</span>
+            <span className="rounded-md border border-white/15 bg-black/35 px-2.5 py-1 text-[10px] font-semibold text-white/85">👁 {(m.views || 0).toLocaleString()}</span>
+            {m.has_1080p && <span className="rounded-md border border-gold/40 bg-gold/15 px-2.5 py-1 text-[10px] font-bold text-gold">👑 VIP 1080P</span>}
+            {genres.map(g => <span key={g} className="rounded-md border border-white/15 bg-black/30 px-2.5 py-1 text-[10px] text-white/75">{g}</span>)}
+          </div>
+          <h1 className="max-w-xl text-3xl font-black leading-[1.08] tracking-tight text-white drop-shadow-lg sm:text-4xl md:text-5xl">{m.title}</h1>
+          {m.description && <p className="mt-3 max-w-lg text-xs leading-6 text-white/70 line-clamp-3 sm:text-sm">{m.description}</p>}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link to={`/watch/${m.id}`} className="hero-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold text-white transition hover:-translate-y-0.5">▶ <span>Watch Now</span></Link>
+            {m.has_1080p && <Link to={`/watch/${m.id}?q=1080`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-gold/50 bg-black/45 px-4 py-3 text-sm font-bold text-gold backdrop-blur transition hover:bg-gold hover:text-black">👑 1080p VIP</Link>}
+          </div>
+          <p className="mt-4 text-[10px] font-semibold uppercase tracking-[.18em] text-white/35">Hentai Kabar · Your private cinema</p>
         </div>
       </div>
+    </section>
+  )
+}
+
+function SectionHeading({ eyebrow, title, to, link = 'View all', accent = 'pink' }) {
+  return (
+    <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="min-w-0">
+        <p className={`mb-1 text-[9px] font-extrabold uppercase tracking-[.24em] ${accent === 'gold' ? 'text-gold' : accent === 'blue' ? 'text-blue-400' : 'text-pink'}`}>{eyebrow}</p>
+        <h2 className="text-lg font-black tracking-tight text-white sm:text-xl">{title}</h2>
+      </div>
+      {to && <Link to={to} className="shrink-0 rounded-full border border-white/10 bg-white/[.04] px-3 py-1.5 text-[10px] font-bold text-white/65 transition hover:border-pink/40 hover:text-pink">{link} ↗</Link>}
     </div>
   )
 }
@@ -38,8 +61,10 @@ export default function Home() {
   const [genre, setGenre] = useState('All')
 
   useEffect(() => {
+    let active = true
     supabase.from('public_movies').select('*').order('created_at', { ascending: false })
-      .then(({ data }) => setMovies(data || []))
+      .then(({ data }) => { if (active) setMovies(data || []) })
+    return () => { active = false }
   }, [])
 
   const dynamicGenres = useMemo(() => {
@@ -68,22 +93,24 @@ export default function Home() {
   }, [movies])
 
   return (
-    <main className="max-w-7xl mx-auto px-3 py-4 space-y-6">
-      {!movies ? <div className="h-[250px] md:h-[420px] rounded-2xl skeleton" /> : movies[0] && !q && <Hero m={movies[0]} /> }
+    <main className="home-shell mx-auto max-w-[1440px] space-y-8 px-3 pb-8 pt-4 sm:space-y-10 sm:px-5 md:px-7">
+      {!movies ? <div className="h-[330px] rounded-[1.6rem] skeleton md:h-[460px]" /> : movies[0] && !q && <Hero m={movies[0]} />}
 
       {continueItems.length > 0 && !q && (
         <section>
-          <h2 className="font-bold mb-2">▶ Continue Watching</h2>
-          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+          <SectionHeading eyebrow="Pick up where you left off" title="Continue Watching" />
+          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
             {continueItems.map(({ m, pct, ep }) => {
               const thumbSrc = toProxyUrl(m.poster_url)
               return (
-                <Link key={m.id} to={`/watch/${m.id}${ep ? `?ep=${ep}` : ''}`} className="shrink-0 w-28 md:w-36">
-                  <div className="relative aspect-[2/3] rounded-lg overflow-hidden bg-card">
-                    {thumbSrc && <img src={thumbSrc} alt={m.title} className="h-full w-full object-cover" loading="lazy" />}
-                    <div className="absolute bottom-0 inset-x-0 h-1 bg-white/25"><div className="h-full bg-pink" style={{ width: `${pct}%` }} /></div>
+                <Link key={m.id} to={`/watch/${m.id}${ep ? `?ep=${ep}` : ''}`} className="group w-[112px] shrink-0 sm:w-32 md:w-36">
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-white/10 bg-card shadow-lg">
+                    {thumbSrc && <img src={thumbSrc} alt={m.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+                    <div className="absolute bottom-0 inset-x-0 h-1 bg-white/20"><div className="h-full bg-pink shadow-[0_0_8px_#D938B8]" style={{ width: `${pct}%` }} /></div>
+                    <span className="absolute bottom-2 right-2 rounded bg-black/65 px-1.5 py-0.5 text-[9px] font-bold text-white">{Math.round(pct)}%</span>
                   </div>
-                  <p className="text-xs mt-1 line-clamp-1">{m.title}</p>
+                  <p className="mt-2 line-clamp-1 text-[11px] font-semibold text-white/80 group-hover:text-pink">{m.title}</p>
                 </Link>
               )
             })}
@@ -91,45 +118,45 @@ export default function Home() {
         </section>
       )}
 
-      <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div><p className="text-[10px] uppercase tracking-[.22em] text-pink font-bold">Find your vibe</p><h2 className="font-bold text-lg">Browse by Genre</h2></div>
-          <Link to="/genres" className="text-xs text-pink hover:text-white">All genres →</Link>
+      <section className="rounded-2xl border border-white/[.07] bg-gradient-to-r from-[#17111b] via-[#12121a] to-[#101018] p-4 sm:p-5">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div><p className="mb-1 text-[9px] font-extrabold uppercase tracking-[.24em] text-pink">Explore your taste</p><h2 className="text-base font-black text-white sm:text-lg">Browse by Genre</h2></div>
+          <Link to="/genres" className="text-[10px] font-bold text-pink hover:text-white">All genres ↗</Link>
         </div>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 touch-pan-x">
           {dynamicGenres.map((g) => (
-            <button key={g} onClick={() => setGenre(g)} className={`pill border ${genre === g ? 'bg-pink text-white border-pink' : 'border-white/15 text-gray-300'}`}>{g}</button>
+            <button key={g} onClick={() => setGenre(g)} className={`genre-chip rounded-full border px-4 py-2 text-[11px] font-bold whitespace-nowrap transition ${genre === g ? 'is-active border-pink bg-pink text-white shadow-[0_4px_18px_rgba(217,56,184,.22)]' : 'border-white/10 bg-white/[.04] text-white/60 hover:border-white/25 hover:text-white'}`}>{g}</button>
           ))}
         </div>
       </section>
 
       {!q && <>
-        <section className="space-y-3">
-          <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-pink font-bold">Fresh drops</p><h2 className="text-lg font-bold">Latest Releases</h2></div><Link to="/browse?sort=newest" className="text-xs text-pink">See all →</Link></div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {!movies ? Array.from({length:4},(_,i)=><CardSkeleton key={i}/>) : latestItems.length ? latestItems.map(m=><MovieCard key={m.id} movie={m}/>) : <p className="col-span-full text-sm text-gray-500 py-5">No titles in this genre yet.</p>}
+        <section>
+          <SectionHeading eyebrow="Fresh from the collection" title="Latest Releases" to="/browse?sort=newest" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {!movies ? Array.from({length:6},(_,i)=><CardSkeleton key={i}/>) : latestItems.length ? latestItems.map(m=><MovieCard key={m.id} movie={m}/>) : <p className="col-span-full rounded-xl border border-white/10 bg-card p-6 text-center text-sm text-gray-500">No titles in this genre yet.</p>}
           </div>
         </section>
-        <section className="space-y-3">
-          <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-gold font-bold">Most watched</p><h2 className="text-lg font-bold">Trending Now</h2></div><Link to="/browse?sort=trending" className="text-xs text-pink">See all →</Link></div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {!movies ? Array.from({length:4},(_,i)=><CardSkeleton key={i}/>) : trendingItems.length ? trendingItems.map(m=><MovieCard key={m.id} movie={m}/>) : <p className="col-span-full text-sm text-gray-500 py-5">No titles in this genre yet.</p>}
+        <section>
+          <SectionHeading eyebrow="The crowd is watching" title="Trending Now" to="/browse?sort=trending" accent="gold" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {!movies ? Array.from({length:6},(_,i)=><CardSkeleton key={i}/>) : trendingItems.length ? trendingItems.map(m=><MovieCard key={m.id} movie={m}/>) : <p className="col-span-full rounded-xl border border-white/10 bg-card p-6 text-center text-sm text-gray-500">No titles in this genre yet.</p>}
           </div>
         </section>
-        {seriesItems.length > 0 && <section className="space-y-3">
-          <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-blue-400 font-bold">Long-form stories</p><h2 className="text-lg font-bold">Series</h2></div><Link to="/browse?type=series" className="text-xs text-pink">See all →</Link></div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
+        {seriesItems.length > 0 && <section>
+          <SectionHeading eyebrow="Long-form stories" title="Series Collection" to="/browse?type=series" accent="blue" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {seriesItems.map(m=><MovieCard key={m.id} movie={m}/>)}
           </div>
         </section>}
       </>}
 
-      <section className="space-y-3">
-        <div className="flex items-end justify-between"><div><p className="text-[10px] uppercase tracking-[.22em] text-pink font-bold">{q ? 'Search results' : 'Full collection'}</p><h2 className="text-lg font-bold">{q ? 'Matching Titles' : 'Browse All Titles'}</h2></div><Link to="/browse" className="text-xs text-pink">Advanced filters →</Link></div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          {!movies ? Array.from({ length: 10 }).map((_, i) => <CardSkeleton key={i} />) : filtered.map((m) => <MovieCard key={m.id} movie={m} />)}
+      <section>
+        <SectionHeading eyebrow={q ? 'Search results' : 'Explore everything'} title={q ? 'Matching Titles' : 'Browse All Titles'} to="/browse" link="Advanced filters" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          {!movies ? Array.from({ length: 12 }).map((_, i) => <CardSkeleton key={i} />) : filtered.map((m) => <MovieCard key={m.id} movie={m} />)}
         </div>
-        {movies && filtered.length === 0 && <p className="text-center text-gray-400 py-10">No results found.</p>}
+        {movies && filtered.length === 0 && <div className="rounded-2xl border border-white/10 bg-card px-5 py-12 text-center"><p className="mb-2 text-3xl">🎞️</p><p className="font-bold text-white">No titles found</p><p className="mt-1 text-xs text-gray-500">Try another title or genre.</p></div>}
       </section>
     </main>
   )
