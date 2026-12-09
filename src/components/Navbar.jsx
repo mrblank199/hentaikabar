@@ -67,7 +67,7 @@ export default function Navbar() {
         </div>
         <div className="site-account ml-auto flex items-center gap-1.5 sm:gap-2 text-xs">
           {user ? <>
-            <button onClick={checkin} disabled={checkedIn || busy} className="header-action checkin-action disabled:opacity-60">{checkedIn ? 'Checked in' : `+${checkinReward} coin`}</button>
+            <button onClick={checkin} disabled={checkedIn || busy} className="header-action checkin-action disabled:opacity-60">{checkedIn ? t('Checked in today') : `+${checkinReward} coin`}</button>
             {vip ? <span className="header-action vip-status">VIP · {vipDaysLeft(profile)}d</span> : <Link to="/topup" className="header-action vip-cta">{t('Get VIP')}</Link>}
             <Link to="/topup" className="header-action coin-status">{profile?.coins ?? 0} coins</Link>
             <div className="relative" ref={menuRef}>
@@ -82,17 +82,17 @@ export default function Navbar() {
                 <div className="border-b border-white/10 py-3">
                   <p className="mb-2 text-[10px] uppercase tracking-widest text-gray-500">{t('Language')}</p>
                   <div className="grid grid-cols-2 gap-2">
-                    <button type="button" onClick={async () => { await setLanguage('en'); toast.success('Language updated'); }} className={`rounded-lg border px-3 py-2 font-bold transition ${language === 'en' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>English · EN</button>
+                    <button type="button" onClick={async () => { await setLanguage('en'); toast.success(t('Language updated')); }} className={`rounded-lg border px-3 py-2 font-bold transition ${language === 'en' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>English · EN</button>
                     <button type="button" onClick={async () => { await setLanguage('mm'); toast.success('ဘာသာစကား ပြောင်းလဲပြီးပါပြီ'); }} className={`rounded-lg border px-3 py-2 font-bold transition ${language === 'mm' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>မြန်မာ · MM</button>
                   </div>
                 </div>
                 <div className="space-y-2 py-3 text-gray-300">
                   <div className="flex justify-between"><span>{t('Coin balance')}</span><b className="text-gold">{profile?.coins ?? 0}</b></div>
                   {vip && profile?.vip_expires_at && <div className="flex justify-between"><span>{t('VIP expires')}</span><b className="text-white">{fmtDate(profile.vip_expires_at)}</b></div>}
-                  <div className="flex justify-between"><span>{t('Daily check-in')}</span><b>{checkedIn ? 'Done' : `+${checkinReward} coin`}</b></div>
+                  <div className="flex justify-between"><span>{t('Daily check-in')}</span><b>{checkedIn ? t('Done') : `+${checkinReward} coin`}</b></div>
                 </div>
                 <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
-                  <Link to="/topup" onClick={() => setShowProfile(false)} className="profile-menu-primary">{vip ? 'Extend VIP / Buy coins' : t('Upgrade membership')}</Link>
+                  <Link to="/topup" onClick={() => setShowProfile(false)} className="profile-menu-primary">{vip ? t('Extend VIP / Buy coins') : t('Upgrade membership')}</Link>
                   <button onClick={() => { setShowProfile(false); checkin() }} disabled={checkedIn || busy} className="rounded-xl border border-white/10 bg-white/[.06] px-3 py-2.5 text-center font-bold text-white disabled:opacity-50">{checkedIn ? 'Checked in today' : `Claim ${checkinReward} free coin`}</button>
                   {isAdmin && <Link to="/admin" onClick={() => setShowProfile(false)} className="rounded-xl border border-white/10 bg-white/[.06] px-3 py-2.5 text-center font-bold text-white">{t('Admin dashboard')}</Link>}
                   <button onClick={() => { setShowProfile(false); signOut() }} className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-red-300">{t('Log out')}</button>
