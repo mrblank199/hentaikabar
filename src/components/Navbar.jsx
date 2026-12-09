@@ -47,24 +47,24 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 bg-black/75 backdrop-blur-md border-b border-white/5">
-      <div className="max-w-7xl mx-auto px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Link to="/" className="text-xl font-extrabold tracking-tight">
+      <div className="site-header-inner max-w-7xl mx-auto px-3 py-2 items-center gap-x-3 gap-y-2">
+        <Link to="/" className="site-brand text-lg sm:text-xl font-extrabold tracking-tight">
           <span className="text-pink">Hentai</span> Kabar
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-4 text-xs font-semibold text-gray-400">
+        <nav className="site-desktop-nav hidden lg:flex items-center gap-4 text-xs font-semibold text-gray-400">
           <Link to="/" className={location.pathname === '/' ? 'text-pink' : 'hover:text-white'}>Home</Link>
           <Link to="/browse" className={location.pathname === '/browse' ? 'text-pink' : 'hover:text-white'}>Browse</Link>
           <Link to="/genres" className={location.pathname === '/genres' ? 'text-pink' : 'hover:text-white'}>Genres</Link>
           <Link to="/watchlist" className={location.pathname === '/watchlist' ? 'text-pink' : 'hover:text-white'}>Watchlist</Link>
         </nav>
 
-        <div className="order-3 md:order-none w-full md:w-auto md:flex-1 md:max-w-md">
-          <input value={q} onChange={(e) => onSearch(e.target.value)} placeholder="🔍 Search title or genre…"
-            className="w-full rounded-full bg-white/10 px-4 py-1.5 text-sm outline-none focus:ring-1 focus:ring-pink placeholder-gray-400" />
+        <div className="site-search min-w-0 w-full md:flex-1 md:max-w-md">
+          <div className="relative"><span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true">⌕</span><input value={q} onChange={(e) => onSearch(e.target.value)} placeholder="Search title or genre…"
+            aria-label="Search title or genre" className="site-search-input w-full rounded-full bg-white/10 pl-10 pr-4 py-2.5 text-sm outline-none focus:ring-1 focus:ring-pink placeholder-gray-400" /></div>
         </div>
 
-        <div className="ml-auto flex items-center gap-2 text-xs">
+        <div className="site-account ml-auto flex items-center gap-1.5 sm:gap-2 text-xs">
           {user ? (
             <>
               <button onClick={checkin} disabled={checkedIn || busy}

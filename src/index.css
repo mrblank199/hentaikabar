@@ -23,3 +23,27 @@ body { line-height: 1.6; -webkit-tap-highlight-color: transparent; }
 .btn-gold { @apply btn bg-gold hover:bg-amber-500 text-black; }
 .btn-ghost { @apply btn bg-white/10 hover:bg-white/20 text-white; }
 .pill { @apply rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap; }
+
+
+/* Responsive header: keep account actions beside the brand and give search its own full-width row on phones. */
+.site-header-inner { display: flex; flex-wrap: wrap; }
+.site-brand { grid-area: brand; white-space: nowrap; }
+.site-desktop-nav { grid-area: nav; }
+.site-search { grid-area: search; }
+.site-account { grid-area: account; min-width: 0; }
+.site-search-input { min-height: 42px; }
+@media (max-width: 767px) {
+  .site-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand account" "search search";
+    column-gap: 8px;
+    row-gap: 10px;
+    padding-top: 9px;
+    padding-bottom: 10px;
+  }
+  .site-account { justify-self: end; gap: 5px; }
+  .site-account .pill { padding-left: 8px; padding-right: 8px; font-size: 10px; }
+  .site-search { width: 100%; max-width: none; }
+  .site-search-input { min-height: 42px; font-size: 14px; }
+}
