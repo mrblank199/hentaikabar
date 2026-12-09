@@ -38,6 +38,9 @@ drop policy if exists "Public read access" on public.site_settings;
 drop policy if exists "Public read site_settings" on public.site_settings;
 drop policy if exists settings_select on public.site_settings;
 drop policy if exists settings_admin_write on public.site_settings;
+drop policy if exists settings_admin_insert on public.site_settings;
+drop policy if exists settings_admin_update on public.site_settings;
+drop policy if exists settings_admin_delete on public.site_settings;
 
 -- Recreate the intended least-privilege policy set.
 create policy profiles_select on public.profiles
@@ -92,9 +95,17 @@ create policy settings_select on public.site_settings
   for select to anon, authenticated
   using (true);
 
-create policy settings_admin_write on public.site_settings
-  for all to authenticated
+create policy settings_admin_insert on public.site_settings
+  for insert to authenticated
+  with check (public.is_admin());
+
+create policy settings_admin_update on public.site_settings
+  for update to authenticated
   using (public.is_admin()) with check (public.is_admin());
+
+create policy settings_admin_delete on public.site_settings
+  for delete to authenticated
+  using (public.is_admin());
 
 -- RLS is not enough: remove legacy table grants as well.
 revoke all on table
