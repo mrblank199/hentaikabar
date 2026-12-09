@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import Modal from './Modal'
 import { supabase } from '../lib/supabase'
-import { useAuth, useToast } from '../context/AppContext'
+import { useAuth, useToast, useLanguage } from '../context/AppContext'
 
 export default function AuthModal() {
+  const { t } = useLanguage()
   const { authModal, openAuth, closeAuth } = useAuth()
   const toast = useToast()
   const [email, setEmail] = useState('')
@@ -25,15 +26,15 @@ export default function AuthModal() {
   }
 
   return (
-    <Modal open={!!authModal} onClose={closeAuth} title={isSignup ? 'Create Account' : 'Welcome Back'}>
+    <Modal open={!!authModal} onClose={closeAuth} title={isSignup ? t('Create Account') : t('Welcome Back')}>
       <form onSubmit={submit} className="space-y-3">
-        <input className="input" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className="input" type="password" required minLength={6} placeholder="Password (min 6)" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <button disabled={busy} className="btn-red w-full">{busy ? '…' : isSignup ? 'Sign Up' : 'Login'}</button>
+        <input className="input" type="email" required placeholder={t('Email')} value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input className="input" type="password" required minLength={6} placeholder={t('Password (min 6)')} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <button disabled={busy} className="btn-red w-full">{busy ? '…' : isSignup ? t('Sign Up') : t('Login')}</button>
         <p className="text-xs text-center text-gray-400">
-          {isSignup ? 'Already have an account?' : 'New here?'}{' '}
+          {isSignup ? t('Already have an account?') : t('New here?')}{' '}
           <button type="button" className="text-gold underline" onClick={() => openAuth(isSignup ? 'login' : 'signup')}>
-            {isSignup ? 'Login' : 'Sign Up'}
+            {isSignup ? t('Login') : t('Sign Up')}
           </button>
         </p>
       </form>
