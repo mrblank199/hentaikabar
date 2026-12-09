@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom'
-import { useAuth } from '../context/AppContext'
+import { useAuth, useLanguage } from '../context/AppContext'
 
 export default function BottomNav() {
   const { isAdmin } = useAuth()
+  const { t } = useLanguage()
   const items = [
-    ['/','⌂','Home'], ['/browse','▦','Discover'], ['/watchlist','♡','Saved'], ['/topup','♛','VIP'],
-    ...(isAdmin ? [['/admin','⚙','Admin']] : [['/request','＋','Request']]),
+    ['/','⌂',t('Home')], ['/browse','▦',t('Discover')], ['/watchlist','♡',t('Saved')], ['/topup','♛',t('VIP')],
+    ...(isAdmin ? [['/admin','⚙',t('Admin')]] : [['/request','＋',t('Request')]),
   ]
   return <nav className="premium-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-50 pb-[env(safe-area-inset-bottom)]" aria-label="Mobile navigation">
     <div className="mx-auto flex max-w-xl justify-around px-1">
