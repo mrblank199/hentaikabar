@@ -87,7 +87,7 @@ create table if not exists public.site_settings (
   value text not null default ''
 );
 insert into public.site_settings(key, value) values
-  ('marquee_text',''),('popup_ad_url',''),('telegram_contact',''),('kpay_info',''),('wave_info','')
+  ('marquee_text',''),('popup_ad_url',''),('banner_ad_title',''),('banner_ad_image',''),('banner_ad_url',''),('checkin_coins','1'),('telegram_contact',''),('kpay_info',''),('wave_info','')
 on conflict (key) do nothing;
 
 create index if not exists idx_movies_created on public.movies(created_at desc);
@@ -101,7 +101,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function public.is_service() returns boolean
-language sql stable as $$
+language sql stable set search_path = public as $$
   select coalesce(auth.role(), '') = 'service_role' or current_user in ('postgres','service_role','supabase_admin');
 $$;
 
@@ -155,69 +155,88 @@ alter table public.watchlist enable row level security;
 alter table public.movie_requests enable row level security;
 alter table public.site_settings enable row level security;
 
--- profiles: read-only from client (own row or admin). NO client writes.
+-- Remove legacy policies before defining the intended least-privilege set.
+drop policy if exists "Users can update own profile" on public.profiles;
+drop policy if exists "Users can view own profile" on public.profiles;
 drop policy if exists profiles_select on public.profiles;
-create policy profiles_select on public.profiles for select to authenticated
-  using (id = auth.uid() or public.is_admin());
-
--- movies / episodes base tables: admin only
+drop policy if exists "Public read access" on public.movies;
 drop policy if exists movies_admin_all on public.movies;
+drop policy if exists "Public read access" on public.episodes;
+drop policy if exists episodes_admin_all on public.episodes;
+drop policy if exists "Users insert own requests" on public.topup_requests;
+drop policy if exists "Users view own requests" on public.topup_requests;
+drop policy if exists topup_select on public.topup_requests;
+drop policy if exists topup_insert on public.topup_requests;
+drop policy if exists "Users manage own unlocks" on public.unlocked_downloads;
+drop policy if exists unlocked_select on public.unlocked_downloads;
+drop policy if exists "Users manage own watchlist" on public.watchlist;
+drop policy if exists watchlist_select on public.watchlist;
+drop policy if exists watchlist_insert on public.watchlist;
+drop policy if exists watchlist_delete on public.watchlist;
+drop policy if exists "Users insert own requests" on public.movie_requests;
+drop policy if exists "Users view own requests" on public.movie_requests;
+drop policy if exists mreq_select on public.movie_requests;
+drop policy if exists mreq_insert on public.movie_requests;
+drop policy if exists mreq_admin_update on public.movie_requests;
+drop policy if exists "Public read access" on public.site_settings;
+drop policy if exists "Public read site_settings" on public.site_settings;
+drop policy if exists settings_select on public.site_settings;
+drop policy if exists settings_admin_write on public.site_settings;
+
+-- Profiles: users may read only their own row; admins may read all rows.
+create policy profiles_select on public.profiles for select to authenticated
+  using (id = (select auth.uid()) or public.is_admin());
+
+-- Base content tables are admin-only. Public browsing uses the safe views below.
 create policy movies_admin_all on public.movies for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
-drop policy if exists episodes_admin_all on public.episodes;
 create policy episodes_admin_all on public.episodes for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
--- topup_requests
-drop policy if exists topup_select on public.topup_requests;
+-- Top-up requests: owner can submit/read; admins can read and decide via RPC.
 create policy topup_select on public.topup_requests for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
-drop policy if exists topup_insert on public.topup_requests;
+  using (user_id = (select auth.uid()) or public.is_admin());
 create policy topup_insert on public.topup_requests for insert to authenticated
-  with check (user_id = auth.uid() and status = 'PENDING');
+  with check (user_id = (select auth.uid()) and status = 'PENDING');
 
--- unlocked_downloads: read own only (writes via RPC)
-drop policy if exists unlocked_select on public.unlocked_downloads;
+-- Unlock history is read-only to the owner; changes happen through guarded RPCs.
 create policy unlocked_select on public.unlocked_downloads for select to authenticated
-  using (user_id = auth.uid());
+  using (user_id = (select auth.uid()));
 
--- watchlist
-drop policy if exists watchlist_select on public.watchlist;
-create policy watchlist_select on public.watchlist for select to authenticated using (user_id = auth.uid());
-drop policy if exists watchlist_insert on public.watchlist;
-create policy watchlist_insert on public.watchlist for insert to authenticated with check (user_id = auth.uid());
-drop policy if exists watchlist_delete on public.watchlist;
-create policy watchlist_delete on public.watchlist for delete to authenticated using (user_id = auth.uid());
+-- Watchlist: each user manages only their own entries.
+create policy watchlist_select on public.watchlist for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy watchlist_insert on public.watchlist for insert to authenticated
+  with check (user_id = (select auth.uid()));
+create policy watchlist_delete on public.watchlist for delete to authenticated
+  using (user_id = (select auth.uid()));
 
--- movie_requests
-drop policy if exists mreq_select on public.movie_requests;
+-- Movie requests: owner submits/views; admins update status.
 create policy mreq_select on public.movie_requests for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
-drop policy if exists mreq_insert on public.movie_requests;
+  using (user_id = (select auth.uid()) or public.is_admin());
 create policy mreq_insert on public.movie_requests for insert to authenticated
-  with check (user_id = auth.uid() and status = 'PENDING');
-drop policy if exists mreq_admin_update on public.movie_requests;
+  with check (user_id = (select auth.uid()) and status = 'PENDING');
 create policy mreq_admin_update on public.movie_requests for update to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
--- site_settings: public read, admin write
-drop policy if exists settings_select on public.site_settings;
+-- Site settings are public-readable; only admins can modify them.
 create policy settings_select on public.site_settings for select to anon, authenticated using (true);
-drop policy if exists settings_admin_write on public.site_settings;
 create policy settings_admin_write on public.site_settings for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- TABLE PRIVILEGES (defence in depth) ----------
-revoke all on public.profiles, public.movies, public.episodes, public.topup_requests,
-  public.unlocked_downloads, public.watchlist, public.movie_requests, public.site_settings from anon, authenticated;
-grant select on public.profiles to authenticated;                      -- no update/insert/delete
-grant select, insert, update, delete on public.movies, public.episodes to authenticated; -- RLS: admin only
+revoke all on table public.profiles, public.movies, public.episodes, public.topup_requests,
+  public.unlocked_downloads, public.watchlist, public.movie_requests, public.site_settings
+  from public, anon, authenticated;
+grant select on public.profiles to authenticated;
+grant select, insert, update, delete on public.movies, public.episodes to authenticated;
 grant select, insert on public.topup_requests to authenticated;
 grant select on public.unlocked_downloads to authenticated;
 grant select, insert, delete on public.watchlist to authenticated;
 grant select, insert, update on public.movie_requests to authenticated;
-grant select on public.site_settings to anon;
-grant select, insert, update, delete on public.site_settings to authenticated;
+grant select on public.site_settings to anon, authenticated;
+grant insert, update, delete on public.site_settings to authenticated;
+revoke all on public.public_movies, public.public_episodes from public, anon, authenticated;
 grant select on public.public_movies, public.public_episodes to anon, authenticated;
 
 -- ---------- RPC FUNCTIONS (SECURITY DEFINER, row locking) ----------
@@ -275,36 +294,24 @@ begin
   return v;
 end $$;
 
-create or replace function public.daily_checkin() returns jsonb
+create or replace function public.daily_checkin() returns integer
 language plpgsql security definer set search_path = public as $$
-declare prof public.profiles; today date := (now() at time zone 'Asia/Yangon')::date;
+declare
+  prof public.profiles;
+  today date := (now() at time zone 'Asia/Yangon')::date;
+  reward integer := 1;
+  configured text;
 begin
   if auth.uid() is null then raise exception 'NOT_AUTHENTICATED'; end if;
   select * into prof from public.profiles where id = auth.uid() for update;
   if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
   if prof.last_checkin_date = today then raise exception 'ALREADY_CHECKED_IN'; end if;
-  update public.profiles set coins = coins + 1, last_checkin_date = today where id = prof.id;
-  return jsonb_build_object('coins', prof.coins + 1, 'last_checkin_date', today);
-end $$;
-
-create or replace function public.unlock_download(p_target_id uuid, p_is_episode boolean default false)
-returns text language plpgsql security definer set search_path = public as $$
-declare prof public.profiles; v text; cost int;
-begin
-  if auth.uid() is null then raise exception 'NOT_AUTHENTICATED'; end if;
-  select * into prof from public.profiles where id = auth.uid() for update;
-  if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
-  if not public._is_active_vip(prof) then raise exception 'VIP_REQUIRED'; end if;
-  if p_is_episode then select download_url, coin_cost into v, cost from public.episodes where id = p_target_id;
-  else select download_url, coin_cost into v, cost from public.movies where id = p_target_id; end if;
-  if v is null or v = '' then raise exception 'NO_DOWNLOAD_AVAILABLE'; end if;
-  if exists (select 1 from public.unlocked_downloads where user_id = prof.id and target_id = p_target_id) then
-    return v; -- already unlocked: no second charge
+  select value into configured from public.site_settings where key = 'checkin_coins';
+  if configured is not null and configured ~ '^[0-9]+$' then
+    reward := greatest(1, least(configured::integer, 1000));
   end if;
-  if prof.coins < cost then raise exception 'INSUFFICIENT_COINS'; end if;
-  update public.profiles set coins = coins - cost where id = prof.id;
-  insert into public.unlocked_downloads(user_id, target_id, is_episode) values (prof.id, p_target_id, p_is_episode);
-  return v;
+  update public.profiles set coins = coins + reward, last_checkin_date = today where id = prof.id;
+  return reward;
 end $$;
 
 create or replace function public.approve_topup(p_request_id uuid) returns jsonb
@@ -327,9 +334,13 @@ end $$;
 
 create or replace function public.reject_topup(p_request_id uuid) returns void
 language plpgsql security definer set search_path = public as $$
+declare r public.topup_requests;
 begin
   if not (public.is_admin() or public.is_service()) then raise exception 'FORBIDDEN'; end if;
-  update public.topup_requests set status = 'REJECTED' where id = p_request_id and status = 'PENDING';
+  select * into r from public.topup_requests where id = p_request_id for update;
+  if not found then raise exception 'REQUEST_NOT_FOUND'; end if;
+  if r.status <> 'PENDING' then raise exception 'ALREADY_PROCESSED'; end if;
+  update public.topup_requests set status = 'REJECTED' where id = r.id;
 end $$;
 
 create or replace function public.increment_view_count(p_movie_id uuid) returns void
@@ -363,9 +374,71 @@ begin
   return res;
 end $$;
 
+-- Validate top-up package identity and receipt ownership server-side.
+create or replace function public.validate_topup_request()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  expected_coins integer := 0;
+  expected_days integer := 0;
+  expected_price text;
+  expected_label text;
+  price_key text;
+begin
+  if auth.uid() is null or new.user_id <> auth.uid() then raise exception 'INVALID_TOPUP_OWNER'; end if;
+  if new.kind = 'VIP' then
+    if new.package_label = '7 Days VIP' then expected_days := 7; price_key := 'vip7_price'; expected_label := '7 Days VIP';
+    elsif new.package_label = '30 Days VIP' then expected_days := 30; price_key := 'vip30_price'; expected_label := '30 Days VIP';
+    else raise exception 'INVALID_VIP_PACKAGE'; end if;
+  elsif new.kind = 'COIN' then
+    if new.package_label = '20 Coins' then expected_coins := 20; price_key := 'coin20_price'; expected_label := '20 Coins';
+    elsif new.package_label = '50 Coins' then expected_coins := 50; price_key := 'coin50_price'; expected_label := '50 Coins';
+    elsif new.package_label = '100 Coins' then expected_coins := 100; price_key := 'coin100_price'; expected_label := '100 Coins';
+    else raise exception 'INVALID_COIN_PACKAGE'; end if;
+  else raise exception 'INVALID_TOPUP_KIND'; end if;
+
+  select nullif(value, '') into expected_price from public.site_settings where key = price_key;
+  if expected_price is null then
+    if new.kind = 'VIP' and expected_days = 7 then expected_price := '3,000 Ks';
+    elsif new.kind = 'VIP' then expected_price := '10,000 Ks';
+    elsif expected_coins = 20 then expected_price := '2,000 Ks';
+    elsif expected_coins = 50 then expected_price := '4,500 Ks';
+    else expected_price := '8,000 Ks'; end if;
+  end if;
+
+  if new.package_label <> expected_label or coalesce(new.coins, 0) <> expected_coins
+     or coalesce(new.vip_days, 0) <> expected_days or coalesce(new.price, '') <> expected_price
+     or new.status <> 'PENDING' then raise exception 'TOPUP_PACKAGE_MISMATCH'; end if;
+  if new.receipt_path is null or split_part(new.receipt_path, '/', 1) <> auth.uid()::text
+     or position('/' in new.receipt_path) = 0 then raise exception 'INVALID_RECEIPT_PATH'; end if;
+  return new;
+end $$;
+drop trigger if exists validate_topup_request_before_insert on public.topup_requests;
+create trigger validate_topup_request_before_insert before insert on public.topup_requests
+for each row execute function public.validate_topup_request();
+revoke all on function public.validate_topup_request() from public, anon, authenticated;
+
+create or replace function public.unlock_download(p_target_id uuid, p_is_episode boolean default false)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  prof public.profiles;
+  v text;
+begin
+  if auth.uid() is null then raise exception 'NOT_AUTHENTICATED'; end if;
+  select * into prof from public.profiles where id = auth.uid() for update;
+  if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
+  if not public._is_active_vip(prof) then raise exception 'VIP_REQUIRED'; end if;
+  if p_is_episode then
+    select download_url into v from public.episodes where id = p_target_id;
+  else
+    select download_url into v from public.movies where id = p_target_id;
+  end if;
+  if v is null or v = '' then raise exception 'NO_DOWNLOAD_AVAILABLE'; end if;
+  return v;
+end $$;
+
 -- Function execute privileges
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function public.is_admin() to anon, authenticated;
+grant execute on function public.is_admin() to authenticated;
 grant execute on function public.get_1080p_stream(uuid, boolean) to authenticated;
 grant execute on function public.daily_checkin() to authenticated;
 grant execute on function public.unlock_download(uuid, boolean) to authenticated;
@@ -396,3 +469,6 @@ create policy receipts_read on storage.objects for select to authenticated
   using (bucket_id = 'receipts' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
 
 grant execute on all functions in schema public to service_role;
+
+
+

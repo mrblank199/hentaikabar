@@ -31,7 +31,7 @@ Production build: `npm run build` (output in `dist/`).
 4. Deploy. `vercel.json` already rewrites all routes to `index.html`.
 
 ## 5. Site settings
-Open `/admin` → **Site & Ad Settings** (or use the bot) to set the marquee text, pop-up ad script URL (Adsterra/Monetag, must be https), Telegram contact, and KPay/Wave info.
+Open `/admin` → **Site & Ad Settings** to configure the marquee, first-party sponsor banner title/image/destination, Telegram contact, and KPay/Wave information. The banner is shown to Free members and hidden for active VIP members. It uses an HTTPS image URL and does not require third-party pop-up scripts or VPN-only ad networks. The Telegram bot writes the same `banner_ad_title`, `banner_ad_image`, and `banner_ad_url` keys.
 
 ## 6. Telegram admin bot on a Linux VPS (systemd)
 ```bash
@@ -74,7 +74,13 @@ sudo journalctl -u streamflix-bot -f
 | `/pending`, `/approve <id>`, `/reject <id>` | Top-ups (inline buttons too) |
 | `/addcoin <email> <n>`, `/addvip <email> <days>`, `/user <email>` | Users |
 | `/requests`, `/done_req <id>`, `/stats` | Requests and stats |
-| `/setmarquee <text\|off>`, `/setad <url\|off>`, `/setpay <kpay\|wave> <info>` | Site settings |
+| `/setmarquee <text\|off>` | Set announcement text |
+| `/setad TITLE | IMAGE_URL | DESTINATION_URL`, `/setad off`, `/adstatus` | First-party sponsor banner for Free members; hidden for VIP |
+| `/setpay <kpay\|wave> <info>`, `/setvipprice`, `/setcoinprice`, `/setcheckin` | Payment, package prices, and daily reward |
+
+## Database migrations
+
+Apply migrations in timestamp order. The access-control migration removes old permissive policies and grants; the top-up migration validates package values and serializes daily check-ins. Do not rerun the original schema file on a live database as a substitute for migrations.
 
 ## Security notes
 - The frontend only uses the anon key. `service_role` lives only in `bot/.env`.
