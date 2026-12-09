@@ -93,6 +93,17 @@ export default function Navbar() {
                         <button type="button" onClick={async () => { await setLanguage('mm'); toast.success('ဘာသာစကား ပြောင်းလဲပြီးပါပြီ'); }} className={`rounded-lg border px-3 py-2.5 font-bold transition ${language === 'mm' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>မြန်မာ · MM</button>
                       </div>
                     </section>
+                    <section className="border-t border-white/10 pt-3">
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-500">{language === 'mm' ? 'ဥပဒေနှင့် ကိုယ်ရေးလုံခြုံမှု' : 'LEGAL & PRIVACY'}</p>
+                      <div className="grid gap-2">
+                        <Link to="/terms" onClick={() => setShowProfile(false)} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[.04] px-3 py-2.5 text-left font-semibold text-gray-200 hover:bg-white/[.08]">
+                          <span>{language === 'mm' ? 'အသုံးပြုမှု စည်းမျဉ်းများ' : 'Terms of Service'}</span><span aria-hidden="true">›</span>
+                        </Link>
+                        <Link to="/privacy" onClick={() => setShowProfile(false)} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[.04] px-3 py-2.5 text-left font-semibold text-gray-200 hover:bg-white/[.08]">
+                          <span>{language === 'mm' ? 'ကိုယ်ရေးအချက်အလက် မူဝါဒ' : 'Privacy Policy'}</span><span aria-hidden="true">›</span>
+                        </Link>
+                      </div>
+                    </section>
                   </div>}
                 </div>
                 <div className="space-y-2 py-3 text-gray-300">
