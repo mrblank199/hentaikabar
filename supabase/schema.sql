@@ -101,7 +101,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 create or replace function public.is_service() returns boolean
-language sql stable set search_path = public as $
+language sql stable set search_path = public as $$
   select coalesce(auth.role(), '') = 'service_role' or current_user in ('postgres','service_role','supabase_admin');
 $$;
 
