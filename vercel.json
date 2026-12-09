@@ -5,6 +5,10 @@
       "destination": "https://vrcrkiduayzhoywquoas.supabase.co/storage/:path*"
     },
     {
+      "source": "/sb-api/:path*",
+      "destination": "https://vrcrkiduayzhoywquoas.supabase.co/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
