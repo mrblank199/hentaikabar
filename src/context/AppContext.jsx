@@ -42,6 +42,13 @@ function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
   const [authModal, setAuthModal] = useState(null) // 'login' | 'signup' | null
+  const [vipClock, setVipClock] = useState(() => Date.now())
+
+  // Re-evaluate VIP status while the app remains open, even if the profile is unchanged.
+  useEffect(() => {
+    const timer = setInterval(() => setVipClock(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
 
   const loadProfile = useCallback(async (uid) => {
     if (!uid) return setProfile(null)
@@ -71,7 +78,7 @@ function AuthProvider({ children }) {
     refreshProfile: () => loadProfile(user?.id),
     signOut: () => supabase.auth.signOut(),
     authModal, openAuth: (m = 'login') => setAuthModal(m), closeAuth: () => setAuthModal(null),
-  }), [user, profile, loading, authModal, loadProfile])
+  }), [user, profile, loading, authModal, loadProfile, vipClock])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }
