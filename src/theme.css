@@ -417,3 +417,250 @@ html[data-theme="light"] main .btn-gold,
 html[data-theme="light"] main button.bg-gold {
   color: #211608 !important;
 }
+
+
+/* Hentai Kabar unified premium component system */
+:root {
+  --hk-card-radius: 16px;
+  --hk-card-gap: 12px;
+  --hk-brand: #e83e9d;
+  --hk-brand-soft: rgba(232,62,157,.12);
+}
+.movie-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  color: #f5f5f7;
+}
+.movie-card-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--hk-card-radius);
+  background: #171720;
+  border: 1px solid rgba(255,255,255,.09);
+  box-shadow: 0 7px 22px rgba(0,0,0,.18);
+  transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease;
+}
+.movie-card-poster {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: #171720;
+}
+.movie-card-poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg,rgba(8,8,14,.2),transparent 24%);
+}
+.movie-card-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .45s cubic-bezier(.2,.7,.2,1);
+}
+.movie-card-topline {
+  position: absolute;
+  z-index: 2;
+  inset: 9px 9px auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+.movie-card-type, .movie-card-quality {
+  display: inline-flex;
+  align-items: center;
+  min-height: 21px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: .075em;
+  font-weight: 850;
+  white-space: nowrap;
+  color: #fff !important;
+  background: rgba(12,12,20,.78);
+  border: 1px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(9px);
+}
+.movie-card-quality {
+  color: #ffd77d !important;
+  background: rgba(36,25,7,.82);
+  border-color: rgba(245,185,66,.48);
+}
+.movie-card-type.is-series {
+  background: rgba(102,74,180,.88);
+  border-color: rgba(190,165,255,.35);
+}
+.movie-card-save {
+  position: absolute;
+  z-index: 3;
+  right: 9px;
+  bottom: 9px;
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  padding: 0;
+  border-radius: 50%;
+  color: #fff !important;
+  background: rgba(10,10,16,.78);
+  border: 1px solid rgba(255,255,255,.22);
+  backdrop-filter: blur(10px);
+  font-size: 17px;
+  line-height: 1;
+  transition: background .2s ease, transform .2s ease, border-color .2s ease;
+}
+.movie-card-save[aria-pressed="true"] {
+  color: #ff8bc6 !important;
+  border-color: rgba(232,62,157,.65);
+  background: rgba(72,15,48,.88);
+}
+.movie-card-progress {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255,255,255,.25);
+}
+.movie-card-progress span {
+  display: block;
+  height: 100%;
+  background: #e83e9d;
+  box-shadow: 0 0 9px rgba(232,62,157,.65);
+}
+.movie-card-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 9px 2px 1px;
+  gap: 5px;
+}
+.movie-card-title {
+  display: -webkit-box;
+  min-width: 0;
+  min-height: 2.7em;
+  overflow: hidden;
+  color: #f5f5f7;
+  font-size: clamp(11px,1.05vw,13px);
+  line-height: 1.35;
+  font-weight: 750;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  text-decoration: none;
+}
+.movie-card-genres {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.movie-card-genres span {
+  display: inline-block;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: #c7c1d0;
+  background: rgba(255,255,255,.065);
+  font-size: 9px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.movie-card-genres span.is-muted { background: transparent; padding-left: 0; color: #8e899a; }
+.movie-card-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+  color: #918b9b;
+  font-size: 9px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.movie-card-views { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.movie-card-cost {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border: 1px solid rgba(245,185,66,.25);
+  border-radius: 5px;
+  color: #f5c86c;
+  background: rgba(245,185,66,.08);
+  white-space: nowrap;
+}
+.movie-card-skeleton { min-width: 0; }
+.collection-section, .genre-section { min-width: 0; }
+.collection-heading { margin-bottom: 14px; }
+.collection-heading h2, .genre-heading h2 {
+  letter-spacing: -.035em;
+  line-height: 1.18;
+}
+.page-intro-panel, .filter-panel, .empty-premium, .genre-section {
+  border-radius: 20px;
+}
+@media (hover:hover) and (pointer:fine) {
+  .movie-card:hover .movie-card-art {
+    transform: translateY(-3px);
+    border-color: rgba(232,62,157,.48);
+    box-shadow: 0 13px 30px rgba(0,0,0,.24);
+  }
+  .movie-card:hover .movie-card-poster img { transform: scale(1.045); }
+  .movie-card-title:hover { color: #f178b9; }
+  .movie-card-save:hover { transform: scale(1.06); border-color: rgba(232,62,157,.7); }
+}
+html[data-theme="light"] .movie-card { color: #292636; }
+html[data-theme="light"] .movie-card-art {
+  background: #ebeaf0;
+  border-color: #e2dfeb;
+  box-shadow: 0 5px 17px rgba(38,31,58,.09);
+}
+html[data-theme="light"] .movie-card-title { color: #292636 !important; }
+html[data-theme="light"] .movie-card-genres span {
+  color: #625d70;
+  background: #f0eef5;
+}
+html[data-theme="light"] .movie-card-genres span.is-muted { color: #817b8e; background: transparent; }
+html[data-theme="light"] .movie-card-details { color: #777184; }
+html[data-theme="light"] .movie-card-cost {
+  color: #80570e;
+  background: #fff7e5;
+  border-color: #f0d99f;
+}
+html[data-theme="light"] .movie-card-save {
+  color: #fff !important;
+  background: rgba(22,19,30,.82);
+  border-color: rgba(255,255,255,.55);
+}
+html[data-theme="light"] .movie-card-save[aria-pressed="true"] { color: #ff8bc6 !important; }
+html[data-theme="light"] .movie-card-type { color: #fff !important; }
+html[data-theme="light"] .movie-card-quality { color: #ffd77d !important; }
+html[data-theme="light"] .movie-card-title:hover { color: #b52b78 !important; }
+@media (max-width: 480px) {
+  :root { --hk-card-radius: 13px; }
+  .movie-card-info { padding-top: 7px; gap: 4px; }
+  .movie-card-title { font-size: 11px; min-height: 2.65em; }
+  .movie-card-genres span { font-size: 8px; padding: 2px 5px; }
+  .movie-card-details { font-size: 8px; }
+  .movie-card-topline { inset: 7px 7px auto; }
+  .movie-card-type, .movie-card-quality { min-height: 19px; padding: 3px 5px; font-size: 8px; }
+  .movie-card-save { width: 29px; height: 29px; right: 7px; bottom: 7px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .movie-card-art, .movie-card-poster img, .movie-card-save { transition: none !important; }
+}
