@@ -22,26 +22,50 @@ export default function Watch() {
   const [modal, setModal] = useState(null) // 'vip'
   const [missing, setMissing] = useState(false)
   const startRef = useRef(0)
+  const viewRequestsRef = useRef(new Set())
 
   const isCheckingVip = Boolean(user && !profile)
 
-  // Load movie + episodes
+  // Load movie + episodes and record one view per browser session.
   useEffect(() => {
+    let active = true
     setMovie(null); setMissing(false); setQuality('480'); setUrl1080(null)
-    supabase.from('public_movies').select('*').eq('id', id).maybeSingle().then(async ({ data }) => {
+    const load = async () => {
+      const { data, error } = await supabase.from('public_movies').select('*').eq('id', id).maybeSingle()
+      if (!active) return
+      if (error) {
+        console.error('Failed to load movie:', error)
+        setMissing(true)
+        return
+      }
       if (!data) return setMissing(true)
       setMovie(data)
       document.title = `${data.title} – Hentai Kabar`
       if (data.content_type === 'SERIES') {
-        const { data: eps } = await supabase.from('public_episodes').select('*').eq('series_id', id).order('episode_number')
+        const { data: eps, error: episodeError } = await supabase.from('public_episodes').select('*').eq('series_id', id).order('episode_number')
+        if (!active) return
+        if (episodeError) console.error('Failed to load episodes:', episodeError)
         setEpisodes(eps || [])
         setEpId((cur) => (eps?.some((e) => e.id === cur) ? cur : getProgressMap()[id]?.epId || eps?.[0]?.id || null))
       } else setEpisodes([])
-      if (!sessionStorage.getItem(`sf_view_${id}`)) {
-        sessionStorage.setItem(`sf_view_${id}`, '1')
-        supabase.rpc('increment_view_count', { p_movie_id: id })
+
+      const viewKey = `sf_view_${id}`
+      if (!sessionStorage.getItem(viewKey) && !viewRequestsRef.current.has(viewKey)) {
+        viewRequestsRef.current.add(viewKey)
+        const { error: viewError } = await supabase.rpc('increment_view_count', { p_movie_id: id })
+        viewRequestsRef.current.delete(viewKey)
+        if (viewError) {
+          console.error('Failed to increment movie view:', viewError)
+        } else {
+          sessionStorage.setItem(viewKey, '1')
+          if (active) setMovie((current) => current?.id === id
+            ? { ...current, views: (Number(current.views) || 0) + 1 }
+            : current)
+        }
       }
-    })
+    }
+    load()
+    return () => { active = false }
   }, [id])
 
   const isSeries = movie?.content_type === 'SERIES'
