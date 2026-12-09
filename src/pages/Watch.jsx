@@ -81,7 +81,10 @@ export default function Watch() {
         }
       }
     }
-    load()
+    load().catch((loadError) => {
+      console.error('Unexpected watch page load failure:', loadError)
+      if (active) setMissing(true)
+    })
     return () => { active = false }
   }, [id])
 
@@ -235,7 +238,15 @@ export default function Watch() {
     }
   }
 
-  if (missing) return <div className="p-10 text-center text-gray-400">Title not found. <Link className="text-pink" to="/">Go home</Link></div>
+  if (missing) return (
+    <div className="max-w-xl mx-auto p-8 text-center space-y-3">
+      <p className="text-gray-300">ဒီ Movie ကို ဖွင့်မရသေးပါ။ အင်တာနက်ချိတ်ဆက်မှု သို့မဟုတ် Server တုံ့ပြန်မှု ပြဿနာ ဖြစ်နိုင်ပါတယ်။</p>
+      <div className="flex justify-center gap-3">
+        <button onClick={() => window.location.reload()} className="pill bg-pink px-4 py-2">ပြန်စမ်းမယ်</button>
+        <Link className="pill bg-white/10 px-4 py-2" to="/">Home ပြန်သွားမယ်</Link>
+      </div>
+    </div>
+  )
   if (!movie) return <div className="max-w-5xl mx-auto p-3"><div className="aspect-video rounded-xl skeleton" /></div>
 
   const src = quality === '1080' ? url1080 : url480
