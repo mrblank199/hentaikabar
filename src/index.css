@@ -151,3 +151,15 @@ img, video, iframe, canvas, svg {
     flex-wrap: wrap;
   }
 }
+
+
+/* Cleaner mobile account bar: keep only the two primary actions visible. */
+@media (max-width: 767px) {
+  .site-account .checkin-action,
+  .site-account .coin-status { display: none; }
+  .site-account { gap: 6px; }
+  .site-brand { font-size: 16px; letter-spacing: -.04em; }
+  .brand-mark { width: 30px; height: 30px; flex: 0 0 30px; }
+  .profile-trigger { min-width: 38px; padding-inline: 8px; }
+  .site-header-inner { column-gap: 6px; }
+}
