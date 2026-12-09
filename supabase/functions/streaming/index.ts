@@ -196,6 +196,19 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Invalid Cloudflare Stream ID" }, 400, origin);
       }
 
+      const { account, token } = streamConfig();
+      const statusResponse = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${account}/stream/${uid}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      const statusPayload = await statusResponse.json();
+      if (
+        !statusResponse.ok || !statusPayload.success ||
+        statusPayload.result?.readyToStream !== true
+      ) {
+        return json({ error: "VIDEO_PROCESSING" }, 425, origin);
+      }
+
       const streamUrl = await createPlaybackUrl(uid);
       return json({
         stream_url: streamUrl,
