@@ -37,7 +37,6 @@ input, textarea, select, [contenteditable="true"], [contenteditable=""] {
 .btn-ghost { @apply btn bg-white/10 hover:bg-white/20 text-white; }
 .pill { @apply rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap; }
 
-
 /* Responsive header: keep account actions beside the brand and give search its own full-width row on phones. */
 .site-header-inner { display: flex; flex-wrap: wrap; }
 .site-brand { grid-area: brand; white-space: nowrap; }
@@ -59,4 +58,33 @@ input, textarea, select, [contenteditable="true"], [contenteditable=""] {
   .site-account .pill { padding-left: 8px; padding-right: 8px; font-size: 10px; }
   .site-search { width: 100%; max-width: none; }
   .site-search-input { min-height: 42px; font-size: 14px; }
+}
+
+/* Cinematic home refresh */
+.home-shell { position: relative; isolation: isolate; }
+.home-shell::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: -40px -8vw auto;
+  height: 620px;
+  background: radial-gradient(ellipse at 12% 18%, rgba(217,56,184,.10), transparent 44%), radial-gradient(ellipse at 88% 12%, rgba(245,158,11,.055), transparent 35%);
+}
+.home-hero { min-height: 330px; }
+.home-hero img { object-position: center 28%; }
+.hero-primary {
+  background: linear-gradient(110deg, #d938b8, #a51d67 58%, #e44768);
+  box-shadow: 0 8px 28px rgba(217,56,184,.25);
+}
+.hero-primary:hover { box-shadow: 0 10px 34px rgba(217,56,184,.38); }
+.movie-card { transform: translateZ(0); }
+.genre-chip { min-height: 36px; }
+@media (max-width: 639px) {
+  .home-hero { min-height: 330px; }
+  .home-shell { padding-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .movie-card, .movie-card img, .hero-primary { transition: none !important; }
+  .marquee-track, .skeleton { animation: none !important; }
 }
