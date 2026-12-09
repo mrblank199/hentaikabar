@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { getProgressMap, parseGenres } from '../lib/utils'
 import MovieCard, { CardSkeleton } from '../components/MovieCard'
+import BannerAd from '../components/BannerAd'
 
 const toProxyUrl = (url) => url ? url.replace(/^https:\/\/[^/]+\.supabase\.co\/storage\//, '/sb-storage/') : ''
 
@@ -94,6 +95,8 @@ export default function Home() {
         <span className="membership-inline-copy"><strong>Go further with VIP</strong><small>1080p playback on supported titles and an ad-free experience.</small></span>
         <span className="membership-inline-link">View plans →</span>
       </Link>}
+
+      {!q && <BannerAd />}
 
       {continueItems.length > 0 && !q && <section className="collection-section">
         <SectionHeading eyebrow="RESUME" title="Continue watching" />
