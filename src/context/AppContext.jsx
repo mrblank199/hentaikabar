@@ -105,8 +105,7 @@ function AuthProvider({ children }) {
 }
 
 /* ---------------- Language ---------------- */
-const LanguageCtx = createContext(null)
-export const useLanguage = () => useContext(LanguageCtx)
+export const useLanguage = () => useContext(AuthCtx)
 
 const MYANMAR_TRANSLATIONS = {
   'Home':'ပင်မစာမျက်နှာ','Discover':'ရှာဖွေရန်','Genres':'အမျိုးအစားများ','My List':'ကျွန်ုပ်စာရင်း','Saved':'သိမ်းထားသည်','VIP':'VIP','Admin':'စီမံခန့်ခွဲမှု','Request':'တောင်းဆိုရန်',
