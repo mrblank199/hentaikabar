@@ -6,6 +6,7 @@ const stCls = { PENDING: 'bg-yellow-600', APPROVED: 'bg-green-600', REJECTED: 'b
 
 function CopyRow({ label, value }) {
   const toast = useToast()
+  const { t } = useLanguage()
   if (!value) return null
   const handleCopy = () => {
     const numOnly = value.match(/\d[\d\s-]*\d/)?.[0]?.replace(/[\s-]/g, '') || value
