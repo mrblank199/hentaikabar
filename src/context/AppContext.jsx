@@ -46,6 +46,9 @@ function AuthProvider({ children }) {
   const [language, setLanguageState] = useState(() => {
     try { return localStorage.getItem('hk_language') === 'mm' ? 'mm' : 'en' } catch { return 'en' }
   })
+  const [theme, setThemeState] = useState(() => {
+    try { return localStorage.getItem('hk_theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' }
+  })
   const setLanguage = useCallback(async (next) => {
     const safe = next === 'mm' ? 'mm' : 'en'
     setLanguageState(safe)
@@ -55,13 +58,31 @@ function AuthProvider({ children }) {
       if (error) console.error('Could not sync language preference:', error)
     }
   }, [user])
+  const setTheme = useCallback(async (next) => {
+    const safe = next === 'light' ? 'light' : 'dark'
+    setThemeState(safe)
+    try { localStorage.setItem('hk_theme', safe) } catch {}
+    if (user) {
+      const { error } = await supabase.auth.updateUser({ data: { theme: safe } })
+      if (error) console.error('Could not sync theme preference:', error)
+    }
+  }, [user])
   useEffect(() => {
     const saved = user?.user_metadata?.language
     if (saved === 'mm' || saved === 'en') {
       setLanguageState(saved)
       try { localStorage.setItem('hk_language', saved) } catch {}
     }
+    const savedTheme = user?.user_metadata?.theme
+    if (savedTheme === 'light' || savedTheme === 'dark') {
+      setThemeState(savedTheme)
+      try { localStorage.setItem('hk_theme', savedTheme) } catch {}
+    }
   }, [user?.id])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+  }, [theme])
 
   // Re-evaluate VIP status while the app remains open, even if the profile is unchanged.
   useEffect(() => {
@@ -93,13 +114,13 @@ function AuthProvider({ children }) {
   const value = useMemo(() => ({
     user, profile, loading,
     vip: isActiveVip(profile),
-    language, setLanguage,
+    language, setLanguage, theme, setTheme,
     t: (value) => language === 'mm' ? (MYANMAR_TRANSLATIONS[value] || value) : value,
     isAdmin: profile?.is_admin === true,
     refreshProfile: () => loadProfile(user?.id),
     signOut: () => supabase.auth.signOut(),
     authModal, openAuth: (m = 'login') => setAuthModal(m), closeAuth: () => setAuthModal(null),
-  }), [user, profile, loading, authModal, loadProfile, vipClock, language, setLanguage])
+  }), [user, profile, loading, authModal, loadProfile, vipClock, language, setLanguage, theme, setTheme])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }
@@ -112,7 +133,7 @@ const MYANMAR_TRANSLATIONS = {
   'Search movies, series, genres…':'ရုပ်ရှင်၊ ဇာတ်လမ်းတွဲ၊ အမျိုးအစား ရှာရန်…','Search title or genre':'ခေါင်းစဉ် သို့မဟုတ် အမျိုးအစား ရှာရန်',
   'Signed in as':'အကောင့်ဝင်ထားသူ','Free member':'အခမဲ့အသုံးပြုသူ','Coin balance':'Coin လက်ကျန်','VIP expires':'VIP သက်တမ်းကုန်ဆုံးမည့်ရက်','Daily check-in':'နေ့စဉ်ဝင်ရောက်ဆု','Done':'ပြီးပါပြီ',
   'Extend VIP / Buy coins':'VIP တိုးရန် / Coin ဝယ်ရန်','Upgrade membership':'အဖွဲ့ဝင်အဆင့်မြှင့်ရန်','Checked in today':'ယနေ့ ဝင်ရောက်ပြီးပါပြီ','Claim {n} free coin':'အခမဲ့ {n} Coin ရယူရန်','Admin dashboard':'Admin စီမံခန့်ခွဲမှု','Log out':'အကောင့်ထွက်ရန်','Log in':'အကောင့်ဝင်ရန်','Create account':'အကောင့်ဖွင့်ရန်','Get VIP':'VIP ရယူရန်','coins':'Coin','coin':'Coin',
-  'Language':'ဘာသာစကား','English':'အင်္ဂလိပ်','မြန်မာ':'မြန်မာ','Language updated':'ဘာသာစကား ပြောင်းလဲပြီးပါပြီ',
+  'Language':'ဘာသာစကား','English':'အင်္ဂလိပ်','မြန်မာ':'မြန်မာ','Language updated':'ဘာသာစကား ပြောင်းလဲပြီးပါပြီ','Settings':'ဆက်တင်များ','Appearance':'အသွင်အပြင်','Light':'အလင်းရောင်','Dark':'အမှောင်',
   'NOW SHOWING':'ယခုပြသနေသည်','MOVIE':'ရုပ်ရှင်','SERIES':'ဇာတ်လမ်းတွဲ','1080P AVAILABLE':'1080P ရရှိနိုင်သည်','Watch title':'ကြည့်ရှုရန်','CURATED FOR YOUR NEXT WATCH':'သင့်အတွက် ရွေးချယ်ထားသည်',
   'MEMBERSHIP':'အဖွဲ့ဝင်အစီအစဉ်','Go further with VIP':'VIP ဖြင့် ပိုမိုခံစားလိုက်ပါ','1080p playback on supported titles and an ad-free experience.':'ရရှိနိုင်သော ဇာတ်ကားများကို 1080p ဖြင့် ကြည့်ရှုနိုင်ပြီး ကြော်ငြာမပါဘဲ အသုံးပြုနိုင်သည်။','View plans':'အစီအစဉ်များကြည့်ရန်',
   'Continue watching':'ဆက်လက်ကြည့်ရှုရန်','FIND YOUR NEXT WATCH':'နောက်ထပ်ကြည့်ရှုရန် ရှာပါ','Browse by genre':'အမျိုးအစားအလိုက် ရှာရန်','All genres':'အမျိုးအစားအားလုံး','JUST ADDED':'အသစ်ထည့်သွင်းထားသည်','Latest releases':'နောက်ဆုံးထွက်','POPULAR WITH MEMBERS':'လူကြိုက်များသော','Most watched':'ကြည့်ရှုမှုအများဆုံး','EPISODIC STORIES':'ဇာတ်လမ်းတွဲများ','Search results':'ရှာဖွေမှုရလဒ်များ','Explore the collection':'ဇာတ်ကားများ လေ့လာရန်','All titles':'ဇာတ်ကားအားလုံး','View all':'အားလုံးကြည့်ရန်',
