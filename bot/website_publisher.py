@@ -327,7 +327,17 @@ async def publish_cloudflare_video(m: Message):
         stream_ref = await upload_stream_video(downloaded.getvalue(), video.file_name or "video.mp4", video.mime_type or "video/mp4")
         column = "url_480p" if quality == "480" else "url_1080p"
         await db(lambda: sb.table(table).update({column: stream_ref}).eq("id", row_id).execute())
-        await status.edit_text(f"✅ {quality}p Cloudflare video uploaded and linked.")
+        watch_url = (
+            f"https://hentaikabar.vercel.app/watch/{series_id}?ep={row_id}"
+            if len(parts) == 3 else f"https://hentaikabar.vercel.app/watch/{row_id}"
+        )
+        await status.edit_text(
+            f"✅ {quality}p video uploaded and linked to the website.\\n"
+            "⏳ Cloudflare is processing the video; the player will become available automatically.\\n"
+            f'🔗 <a href="{watch_url}">Open on Hentai Kabar</a>',
+            parse_mode="HTML",
+            disable_web_page_preview=True,
+        )
     except Exception as e:
         log.exception("Cloudflare Telegram upload failed")
         await m.answer(f"❌ Upload failed: {esc(e)}", parse_mode="HTML")
