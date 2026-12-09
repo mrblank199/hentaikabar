@@ -94,15 +94,30 @@ export default function Watch() {
     if (!source) { setUrl480(null); return }
     if (!source.startsWith('cfstream:')) { setUrl480(source); return }
     setUrl480(null)
-    supabase.functions.invoke('streaming', {
-      body: { action: 'playback', target_id: target.id, is_episode: isSeries, quality: '480' },
-    }).then(({ data, error }) => {
-      if (!active) return
-      if (error || data?.error) {
-        console.error('480p playback token failed:', error || data.error)
+    const loadPlayback = async () => {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const { data, error } = await supabase.functions.invoke('streaming', {
+          body: { action: 'playback', target_id: target.id, is_episode: isSeries, quality: '480' },
+        })
+        if (!active) return
+        if (!error && data?.stream_url) {
+          setUrl480(data.stream_url)
+          return
+        }
+        const processing = data?.error === 'VIDEO_PROCESSING' || error?.context?.status === 425
+        if (!processing) {
+          console.error('480p playback token failed:', error || data?.error)
+          setUrl480(null)
+          return
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 3000))
+      }
+      if (active) {
+        console.warn('Cloudflare video is still processing.')
         setUrl480(null)
-      } else setUrl480(data.stream_url || null)
-    })
+      }
+    }
+    loadPlayback()
     return () => { active = false }
   }, [target?.id, target?.url_480p, isSeries])
 
@@ -119,24 +134,35 @@ export default function Watch() {
     }
     if (!target) return null
 
-    const { data, error } = await supabase.functions.invoke('streaming', {
-      body: { action: 'playback', target_id: target.id, is_episode: isSeries, quality: '1080' },
-    })
-    let result = data
-    if (error?.context && typeof error.context.clone === 'function') {
-      try { result = await error.context.clone().json() } catch { /* use SDK error below */ }
+    let data = null
+    let error = null
+    let result = null
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const response = await supabase.functions.invoke('streaming', {
+        body: { action: 'playback', target_id: target.id, is_episode: isSeries, quality: '1080' },
+      })
+      data = response.data
+      error = response.error
+      result = data
+      if (error?.context && typeof error.context.clone === 'function') {
+        try { result = await error.context.clone().json() } catch { /* use SDK error below */ }
+      }
+      const processing = result?.error === 'VIDEO_PROCESSING' || error?.context?.status === 425
+      if (!processing) break
+      await new Promise((resolve) => window.setTimeout(resolve, 3000))
     }
-    if (error || result?.error) {
+    if (error || result?.error || !result?.stream_url) {
       const message = result?.error || error?.message || 'Playback request failed'
       if (message.includes('NOT_AUTHENTICATED')) openAuth('login')
       else if (message.includes('COINS_INSUFFICIENT')) { await refreshProfile(); setModal('coins') }
       else if (message.includes('NO_1080P_AVAILABLE')) toast.info('1080p is not available for this title yet.')
+      else if (message.includes('VIDEO_PROCESSING')) toast.info('Video is still processing. Please try again shortly.')
       else { console.error('1080p unlock failed:', error || message); toast.error('Could not unlock 1080p. Please try again.') }
       return null
     }
-    if (Number(data?.coins_charged) > 0) {
+    if (Number(result?.coins_charged) > 0) {
       await refreshProfile()
-      toast.success('1080p unlocked. ' + data.coins_charged + ' coin(s) used.')
+      toast.success('1080p unlocked. ' + result.coins_charged + ' coin(s) used.')
     }
     return result
   }
