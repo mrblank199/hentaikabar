@@ -96,6 +96,15 @@ export default function Home() {
     <main className="home-shell mx-auto max-w-[1440px] space-y-8 px-3 pb-8 pt-4 sm:space-y-10 sm:px-5 md:px-7">
       {!movies ? <div className="h-[330px] rounded-[1.6rem] skeleton md:h-[460px]" /> : movies[0] && !q && <Hero m={movies[0]} />}
 
+      {!q && <Link to="/topup" className="vip-home-strip group relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-gold/25 bg-gradient-to-r from-[#211b20] via-[#1a171d] to-[#211a13] px-4 py-4 transition hover:border-gold/50 sm:px-6">
+        <div className="absolute -right-8 -top-16 h-40 w-40 rounded-full bg-gold/10 blur-3xl transition group-hover:bg-gold/20" />
+        <div className="relative flex min-w-0 items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gold/25 bg-gold/10 text-2xl text-gold">♛</span>
+          <span className="min-w-0"><span className="block text-[9px] font-black uppercase tracking-[.2em] text-gold">Premium Membership</span><span className="mt-0.5 block text-sm font-extrabold text-white sm:text-base">Make every watch feel premium.</span><span className="mt-0.5 block text-[10px] text-white/45">1080p Full HD · Ad-free experience · VIP badge</span></span>
+        </div>
+        <span className="relative shrink-0 rounded-full bg-gradient-to-r from-amber-300 to-yellow-500 px-4 py-2 text-[10px] font-black text-black shadow-lg shadow-gold/10 transition group-hover:scale-105">Explore VIP ↗</span>
+      </Link>}
+
       {continueItems.length > 0 && !q && (
         <section>
           <SectionHeading eyebrow="Pick up where you left off" title="Continue Watching" />
