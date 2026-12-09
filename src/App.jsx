@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import RequestPage from './pages/RequestPage'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import BottomNav from './components/BottomNav'
@@ -13,7 +14,6 @@ import { useAuth } from './context/AppContext'
 
 const Watch = lazy(() => import('./pages/Watch'))
 const Watchlist = lazy(() => import('./pages/Watchlist'))
-const RequestPage = lazy(() => import('./pages/RequestPage'))
 const TopUp = lazy(() => import('./pages/TopUp'))
 const Admin = lazy(() => import('./pages/Admin'))
 
