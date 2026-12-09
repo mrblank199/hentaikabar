@@ -106,6 +106,7 @@ export default function Navbar() {
                     </div>
                     <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
                       <Link to="/topup" onClick={() => setShowProfile(false)} className="rounded-xl bg-gradient-to-r from-amber-300 to-yellow-500 px-3 py-2.5 text-center font-black text-black shadow-lg shadow-gold/10">{vip ? 'Extend VIP / Buy Coins' : 'Upgrade to VIP'}</Link>
+                      <button onClick={() => { setShowProfile(false); checkin() }} disabled={checkedIn || busy} className="rounded-xl border border-white/10 bg-white/[.06] px-3 py-2.5 text-center font-bold text-white disabled:opacity-50">{checkedIn ? '✓ Checked in today' : `＋ Claim ${checkinReward} free coin`}</button>
                       <button onClick={() => { setShowProfile(false); signOut() }} className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-red-300 hover:bg-red-500/15">Logout</button>
                     </div>
                   </div>
