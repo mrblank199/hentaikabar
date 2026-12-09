@@ -170,15 +170,27 @@ export default function Watch() {
     }
     if (!target || !target.has_download || unlocking) return
 
+    // Open the tab synchronously from the click so mobile browsers do not block it
+    // after the asynchronous coin/VIP authorization request completes.
+    const downloadTab = window.open('about:blank', '_blank')
     setUnlocking(true)
     try {
       const access = await unlock1080()
-      if (!access) return
+      if (!access) {
+        downloadTab?.close()
+        return
+      }
       if (!access.download_url) {
+        downloadTab?.close()
         toast.info('1080p download is not available for this title yet.')
         return
       }
-      window.open(access.download_url, '_blank', 'noopener')
+      if (downloadTab) {
+        downloadTab.opener = null
+        downloadTab.location.href = access.download_url
+      } else {
+        window.location.href = access.download_url
+      }
     } finally {
       setUnlocking(false)
     }
