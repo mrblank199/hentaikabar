@@ -62,7 +62,7 @@ COMMANDS = (
     "/addadmin EMAIL · /removeadmin EMAIL\n\n"
     "<b>Website</b>\n/setmarquee TEXT or off\n"
     "/setad TITLE | IMAGE_HTTPS_URL | DESTINATION_HTTPS_URL\n"
-    "/setad off · /adstatus\n"
+    "/setad off · /adstatus\n/settelegram CONTACT\n"
     "/setpay kpay|wave INFO\n/setvipprice 7|30 PRICE\n"
     "/setcoinprice 20|50|100 PRICE · /setcheckin COINS\n\n"
     "/stats · /requests · /done_req UUID"
@@ -518,6 +518,7 @@ async def set_ad(m: Message, command: CommandObject):
                 {"key": "banner_ad_title", "value": ""},
                 {"key": "banner_ad_image", "value": ""},
                 {"key": "banner_ad_url", "value": ""},
+                {"key": "popup_ad_url", "value": ""},
             ]).execute())
             return await m.answer("✅ Banner ad disabled for Free members.")
         parts = [x.strip() for x in raw.split("|")]
@@ -532,6 +533,7 @@ async def set_ad(m: Message, command: CommandObject):
             {"key": "banner_ad_title", "value": title},
             {"key": "banner_ad_image", "value": image},
             {"key": "banner_ad_url", "value": target},
+            {"key": "popup_ad_url", "value": ""},
         ]).execute())
         await m.answer("✅ First-party banner updated. Free members see it; active VIP members do not.")
     except Exception as e:
@@ -551,6 +553,20 @@ async def ad_status(m: Message):
             f"Destination: {esc('SET' if d.get('banner_ad_url') else 'EMPTY')}",
             parse_mode="HTML",
         )
+    except Exception as e:
+        await m.answer(f"❌ {esc(e)}", parse_mode="HTML")
+
+
+@router.message(Command("settelegram"))
+async def set_telegram(m: Message, command: CommandObject):
+    value = (command.args or "").strip()
+    if not value:
+        return await m.answer("Usage: /settelegram <@channel_or_https_url> or /settelegram off")
+    if value.lower() != "off" and not (value.startswith("@") or value.startswith("https://")):
+        return await m.answer("❌ Use a Telegram @username or HTTPS link.")
+    try:
+        await set_setting("telegram_contact", "" if value.lower() == "off" else value)
+        await m.answer("✅ Telegram contact updated.")
     except Exception as e:
         await m.answer(f"❌ {esc(e)}", parse_mode="HTML")
 
