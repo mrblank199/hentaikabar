@@ -9,6 +9,7 @@ import AuthModal from './components/AuthModal'
 import Home from './pages/Home'
 import Browse from './pages/Browse'
 import Genres from './pages/Genres'
+import { useAuth } from './context/AppContext'
 
 const Watch = lazy(() => import('./pages/Watch'))
 const Watchlist = lazy(() => import('./pages/Watchlist'))
