@@ -22,7 +22,7 @@ export default function Genres() {
     {!movies ? <div className="text-sm text-gray-400 py-10 text-center">{t('Loading genres…')}</div> : items.length ? <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
       {items.map(({name,count},i) => <Link key={name} to={`/browse?genre=${encodeURIComponent(name)}`} className="group rounded-xl border border-white/10 bg-card p-4 hover:border-pink/60 hover:bg-pink/5 transition">
         <div className="flex items-center justify-between"><span className="text-2xl">{['🎬','🌙','🔥','💫','🎭','💎'][i%6]}</span><span className="text-[11px] text-gray-500">{count} titles</span></div>
-        <h2 className="font-bold mt-3 group-hover:text-pink">{name}</h2><p className="text-xs text-gray-500 mt-1">{t('Explore collection →')}</p>
+        <h2 className="font-bold mt-3 group-hover:text-pink">{name}</h2><p className="text-xs text-gray-500 mt-1">{t('Explore collection →').replace(' →', '')}</p>
       </Link>)}
     </div> : <p className="text-center text-gray-400 py-10">{t('No genres available yet.')}</p>}
   </main>
