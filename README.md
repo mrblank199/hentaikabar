@@ -74,7 +74,9 @@ sudo journalctl -u streamflix-bot -f
 | `/pending`, `/approve <id>`, `/reject <id>` | Top-ups (inline buttons too) |
 | `/addcoin <email> <n>`, `/addvip <email> <days>`, `/user <email>` | Users |
 | `/requests`, `/done_req <id>`, `/stats` | Requests and stats |
-| `/setmarquee <text\|off>`, `/setad <url\|off>`, `/setpay <kpay\|wave> <info>` | Site settings |
+| `/setmarquee <text\|off>` | Set announcement text |
+| `/setad TITLE | IMAGE_URL | DESTINATION_URL`, `/setad off`, `/adstatus` | First-party sponsor banner for Free members; hidden for VIP |
+| `/setpay <kpay\|wave> <info>`, `/setvipprice`, `/setcoinprice`, `/setcheckin` | Payment, package prices, and daily reward |
 
 ## Database migrations
 
