@@ -419,21 +419,20 @@ revoke all on function public.validate_topup_request() from public, anon, authen
 
 create or replace function public.unlock_download(p_target_id uuid, p_is_episode boolean default false)
 returns text language plpgsql security definer set search_path = public as $$
-declare prof public.profiles; v text; cost int;
+declare
+  prof public.profiles;
+  v text;
 begin
   if auth.uid() is null then raise exception 'NOT_AUTHENTICATED'; end if;
   select * into prof from public.profiles where id = auth.uid() for update;
   if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
   if not public._is_active_vip(prof) then raise exception 'VIP_REQUIRED'; end if;
-  if p_is_episode then select download_url, coin_cost into v, cost from public.episodes where id = p_target_id;
-  else select download_url, coin_cost into v, cost from public.movies where id = p_target_id; end if;
-  if v is null or v = '' then raise exception 'NO_DOWNLOAD_AVAILABLE'; end if;
-  if exists (select 1 from public.unlocked_downloads where user_id = prof.id and target_id = p_target_id) then
-    return v; -- already unlocked: no second charge
+  if p_is_episode then
+    select download_url into v from public.episodes where id = p_target_id;
+  else
+    select download_url into v from public.movies where id = p_target_id;
   end if;
-  if prof.coins < cost then raise exception 'INSUFFICIENT_COINS'; end if;
-  update public.profiles set coins = coins - cost where id = prof.id;
-  insert into public.unlocked_downloads(user_id, target_id, is_episode) values (prof.id, p_target_id, p_is_episode);
+  if v is null or v = '' then raise exception 'NO_DOWNLOAD_AVAILABLE'; end if;
   return v;
 end $$;
 
@@ -473,92 +472,3 @@ grant execute on all functions in schema public to service_role;
 
 
 
-create or replace function public.approve_topup(p_request_id uuid) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare r public.topup_requests; prof public.profiles; base timestamptz;
-begin
-  if not (public.is_admin() or public.is_service()) then raise exception 'FORBIDDEN'; end if;
-  select * into r from public.topup_requests where id = p_request_id for update;
-  if not found then raise exception 'REQUEST_NOT_FOUND'; end if;
-  if r.status <> 'PENDING' then raise exception 'ALREADY_PROCESSED'; end if;
-  select * into prof from public.profiles where id = r.user_id for update;
-  if r.coins > 0 then update public.profiles set coins = coins + r.coins where id = prof.id; end if;
-  if r.vip_days > 0 then
-    base := case when prof.is_vip and prof.vip_expires_at > now() then prof.vip_expires_at else now() end;
-    update public.profiles set is_vip = true, vip_expires_at = base + make_interval(days => r.vip_days) where id = prof.id;
-  end if;
-  update public.topup_requests set status = 'APPROVED' where id = r.id;
-  return jsonb_build_object('ok', true, 'user_id', r.user_id);
-end $$;
-
-create or replace function public.reject_topup(p_request_id uuid) returns void
-language plpgsql security definer set search_path = public as $$
-begin
-  if not (public.is_admin() or public.is_service()) then raise exception 'FORBIDDEN'; end if;
-  update public.topup_requests set status = 'REJECTED' where id = p_request_id and status = 'PENDING';
-end $$;
-
-create or replace function public.increment_view_count(p_movie_id uuid) returns void
-language sql security definer set search_path = public as $$
-  update public.movies set views = views + 1 where id = p_movie_id;
-$$;
-
--- Admin-bot only helpers (service_role)
-create or replace function public.admin_adjust_coins(p_email text, p_amount integer) returns integer
-language plpgsql security definer set search_path = public as $$
-declare prof public.profiles; newc int;
-begin
-  if not public.is_service() then raise exception 'FORBIDDEN'; end if;
-  select * into prof from public.profiles where lower(email) = lower(p_email) for update;
-  if not found then raise exception 'USER_NOT_FOUND'; end if;
-  newc := greatest(prof.coins + p_amount, 0);
-  update public.profiles set coins = newc where id = prof.id;
-  return newc;
-end $$;
-
-create or replace function public.admin_add_vip_days(p_email text, p_days integer) returns timestamptz
-language plpgsql security definer set search_path = public as $$
-declare prof public.profiles; base timestamptz; res timestamptz;
-begin
-  if not public.is_service() then raise exception 'FORBIDDEN'; end if;
-  select * into prof from public.profiles where lower(email) = lower(p_email) for update;
-  if not found then raise exception 'USER_NOT_FOUND'; end if;
-  base := case when prof.is_vip and prof.vip_expires_at > now() then prof.vip_expires_at else now() end;
-  res := base + make_interval(days => p_days);
-  update public.profiles set is_vip = true, vip_expires_at = res where id = prof.id;
-  return res;
-end $$;
-
--- Function execute privileges
-revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function public.is_admin() to anon, authenticated;
-grant execute on function public.get_1080p_stream(uuid, boolean) to authenticated;
-grant execute on function public.daily_checkin() to authenticated;
-grant execute on function public.unlock_download(uuid, boolean) to authenticated;
-grant execute on function public.approve_topup(uuid) to authenticated;
-grant execute on function public.reject_topup(uuid) to authenticated;
-grant execute on function public.increment_view_count(uuid) to anon, authenticated;
-
--- ---------- STORAGE ----------
-insert into storage.buckets (id, name, public) values ('posters','posters', true)
-  on conflict (id) do update set public = true;
-insert into storage.buckets (id, name, public) values ('receipts','receipts', false)
-  on conflict (id) do update set public = false;
-
-drop policy if exists posters_public_read on storage.objects;
-create policy posters_public_read on storage.objects for select to anon, authenticated using (bucket_id = 'posters');
-drop policy if exists posters_admin_insert on storage.objects;
-create policy posters_admin_insert on storage.objects for insert to authenticated with check (bucket_id = 'posters' and public.is_admin());
-drop policy if exists posters_admin_update on storage.objects;
-create policy posters_admin_update on storage.objects for update to authenticated using (bucket_id = 'posters' and public.is_admin());
-drop policy if exists posters_admin_delete on storage.objects;
-create policy posters_admin_delete on storage.objects for delete to authenticated using (bucket_id = 'posters' and public.is_admin());
-
-drop policy if exists receipts_user_insert on storage.objects;
-create policy receipts_user_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text);
-drop policy if exists receipts_read on storage.objects;
-create policy receipts_read on storage.objects for select to authenticated
-  using (bucket_id = 'receipts' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
-
-grant execute on all functions in schema public to service_role;
