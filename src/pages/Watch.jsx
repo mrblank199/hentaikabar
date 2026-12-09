@@ -6,8 +6,10 @@ import { getProgressMap, parseGenres } from '../lib/utils'
 import VideoPlayer from '../components/VideoPlayer'
 import BannerAd from '../components/BannerAd'
 import Modal from '../components/Modal'
+import { useLanguage } from '../context/AppContext'
 
 export default function Watch() {
+  const { t } = useLanguage()
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
   const { user, vip, openAuth, refreshProfile, profile } = useAuth()
@@ -208,13 +210,13 @@ export default function Watch() {
       <VideoPlayer key={(target?.id || '') + '-' + quality} src={src} movieId={movie.id} epId={isSeries ? target?.id : null} startTime={startRef.current} />
 
       <div className="flex gap-2 flex-wrap">
-        <button onClick={() => selectQuality('480')} className={'pill !px-4 !py-1.5 ' + (quality === '480' ? 'bg-pink' : 'bg-white/10')}>480p Free</button>
+        <button onClick={() => selectQuality('480')} className={'pill !px-4 !py-1.5 ' + (quality === '480' ? 'bg-pink' : 'bg-white/10')}>{t('480p Free')}</button>
         <button
           onClick={() => selectQuality('1080')}
           disabled={!has1080 || unlocking}
           className={'pill !px-4 !py-1.5 ' + (quality === '1080' ? 'bg-gold text-black' : 'bg-gold/15 text-gold') + ' disabled:opacity-50'}
         >
-          {unlocking ? 'Unlocking…' : vip ? '1080p VIP Free 👑' : '1080p • ' + coinCost + ' Coins'}
+          {unlocking ? t('Unlocking…') : vip ? '1080p VIP Free 👑' : '1080p • ' + coinCost + ' Coins'}
         </button>
       </div>
 
@@ -222,13 +224,13 @@ export default function Watch() {
 
       {isSeries && (
         <div>
-          <h3 className="font-semibold mb-2">Episodes</h3>
+          <h3 className="font-semibold mb-2">{t('Episodes')}</h3>
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
             {episodes.map((e) => (
               <button key={e.id} onClick={() => changeEpisode(e)}
                 className={'rounded-lg py-2 text-sm font-medium ' + (e.id === epId ? 'bg-pink' : 'bg-card hover:bg-white/10')}>EP {e.episode_number}</button>
             ))}
-            {episodes.length === 0 && <p className="text-gray-400 text-sm col-span-full">No episodes yet.</p>}
+            {episodes.length === 0 && <p className="text-gray-400 text-sm col-span-full">{t('No episodes yet.')}</p>}
           </div>
         </div>
       )}
@@ -237,7 +239,7 @@ export default function Watch() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold">{movie.title}{isSeries && target ? ' – EP ' + target.episode_number : ''}</h1>
-            <p className="text-xs text-gray-400">👁️ {movie.views} views</p>
+            <p className="text-xs text-gray-400">👁️ {movie.views} {t('views')}</p>
           </div>
           <span className={'pill font-bold ' + (isSeries ? 'bg-blue-600' : 'bg-pink')}>{movie.content_type}</span>
         </div>
@@ -246,7 +248,7 @@ export default function Watch() {
         </div>
         <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-line">{movie.description}</p>
         <div className="flex gap-2 flex-wrap">
-          <button onClick={() => toggle(movie.id)} className="btn-ghost">{ids.has(movie.id) ? '❤️ Saved' : '🤍 Save to Watchlist'}</button>
+          <button onClick={() => toggle(movie.id)} className="btn-ghost">{ids.has(movie.id) ? '❤️ ' + t('Saved') : '🤍 ' + t('Save to Watchlist')}</button>
           {target?.has_download && (
             <button onClick={download} disabled={unlocking} className="btn-gold disabled:opacity-50">
               {unlocking ? 'Unlocking…' : vip ? '⬇ Download 1080p (VIP Free 👑)' : '⬇ Download 1080p (' + coinCost + ' Coins)'}
@@ -255,12 +257,12 @@ export default function Watch() {
         </div>
       </section>
 
-      <Modal open={modal === 'coins'} onClose={() => setModal(null)} title="Not enough coins 🪙">
+      <Modal open={modal === 'coins'} onClose={() => setModal(null)} title={t('Not enough coins 🪙')}>
         <p className="text-sm text-gray-300 mb-2">
           1080p streaming and download share one unlock. This title needs {coinCost} coin(s); your current balance is {Number(profile?.coins) || 0}.
         </p>
         <p className="text-xs text-gray-400 mb-4">You only pay once for this movie or episode. After unlocking, both 1080p streaming and download are available without paying again.</p>
-        <Link to="/topup" onClick={() => setModal(null)} className="btn-gold w-full">Buy Coins</Link>
+        <Link to="/topup" onClick={() => setModal(null)} className="btn-gold w-full">{t('Buy Coins')}</Link>
       </Modal>
     </main>
   )
