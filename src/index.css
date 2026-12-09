@@ -4,6 +4,19 @@
 
 html, body { background: #0A0A0F; color: #f3f4f6; font-family: 'Inter', 'Noto Sans Myanmar', system-ui, sans-serif; }
 body { line-height: 1.6; -webkit-tap-highlight-color: transparent; }
+
+/* Discourage casual copying/selection on mobile. Keep form fields editable and selectable. */
+*, *::before, *::after {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, select, [contenteditable="true"], [contenteditable=""] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
