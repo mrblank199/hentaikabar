@@ -12,9 +12,9 @@ function CopyRow({ label, value }) {
     navigator.clipboard.writeText(numOnly).then(() => toast.success(`Copied: ${numOnly}`))
   }
   return (
-    <div className="flex items-center justify-between gap-2 bg-bg rounded-lg px-3 py-2">
-      <div className="min-w-0"><p className="text-[11px] text-gray-400">{label}</p><p className="text-sm break-all">{value}</p></div>
-      <button className="btn-ghost !py-1 text-xs" onClick={handleCopy}>Copy</button>
+    <div className="payment-copy-row">
+      <div className="min-w-0"><p className="text-[10px] uppercase tracking-wider text-gray-500">{label}</p><p className="mt-1 text-sm font-semibold text-white break-all">{value}</p></div>
+      <button className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-bold text-white hover:border-gold/40 hover:text-gold" onClick={handleCopy}>Copy</button>
     </div>
   )
 }
@@ -29,8 +29,8 @@ export default function TopUp() {
   const [history, setHistory] = useState([])
 
   const VIP_PKGS = [
-    { id: 'vip7', label: '7 Days VIP', kind: 'VIP', vip_days: 7, coins: 0, price: settings.vip7_price || '3,000 Ks' },
-    { id: 'vip30', label: '30 Days VIP', kind: 'VIP', vip_days: 30, coins: 0, price: settings.vip30_price || '10,000 Ks' },
+    { id: 'vip7', label: '7 Days VIP', kind: 'VIP', vip_days: 7, coins: 0, price: settings.vip7_price || '3,000 Ks', featured: false },
+    { id: 'vip30', label: '30 Days VIP', kind: 'VIP', vip_days: 30, coins: 0, price: settings.vip30_price || '10,000 Ks', featured: true },
   ]
   const COIN_PKGS = [
     { id: 'c20', label: '20 Coins', kind: 'COIN', vip_days: 0, coins: 20, price: settings.coin20_price || '2,000 Ks' },
@@ -40,12 +40,7 @@ export default function TopUp() {
 
   const load = useCallback(async () => {
     if (!user) return
-    const { data } = await supabase
-      .from('topup_requests')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('status', 'PENDING')
-      .order('created_at', { ascending: false })
+    const { data } = await supabase.from('topup_requests').select('*').eq('user_id', user.id).eq('status', 'PENDING').order('created_at', { ascending: false })
     setHistory(data || [])
   }, [user])
   useEffect(() => { load() }, [load])
@@ -69,67 +64,72 @@ export default function TopUp() {
   }
 
   const Card = ({ p }) => (
-    <button onClick={() => setPkg(p)} className={`rounded-xl p-3 text-left border transition ${pkg?.id === p.id ? 'border-gold bg-gold/10' : 'border-white/10 bg-card hover:border-white/30'}`}>
-      <p className="font-bold">{p.kind === 'VIP' ? '👑' : '🪙'} {p.label}</p>
-      <p className="text-gold text-sm">{p.price}</p>
+    <button onClick={() => setPkg(p)} className={`package-card ${pkg?.id === p.id ? 'is-selected' : ''} ${p.featured ? 'is-featured' : ''}`}>
+      {p.featured && <span className="package-ribbon">BEST VALUE</span>}
+      <span className="package-icon">{p.kind === 'VIP' ? '♛' : '◈'}</span>
+      <span className="block text-sm font-black text-white">{p.label}</span>
+      <span className="mt-1 block text-sm font-bold text-gold">{p.price}</span>
+      {p.kind === 'VIP' && <span className="mt-2 block text-[10px] text-white/45">Full access for {p.vip_days} days</span>}
+      {p.kind === 'COIN' && <span className="mt-2 block text-[10px] text-white/45">For unlocking content</span>}
+      <span className="package-select-indicator">{pkg?.id === p.id ? '✓ Selected' : 'Select package'}</span>
     </button>
   )
 
   return (
-    <main className="max-w-3xl mx-auto px-3 py-4 space-y-6">
-      <h1 className="text-xl font-bold">🪙 Top-Up & VIP</h1>
-
-      <div className="grid grid-cols-2 gap-3 text-sm">
-        <div className="bg-card rounded-xl p-4">
-          <p className="font-bold mb-2">Free</p>
-          <ul className="space-y-1 text-gray-300"><li>✓ 480p streaming</li><li>✗ 1080p</li><li>✗ Ads shown</li></ul>
+    <main className="premium-page mx-auto max-w-5xl space-y-7 px-3 py-6 sm:px-5 md:px-7">
+      <section className="vip-hero-panel">
+        <div className="vip-hero-glow" />
+        <div className="relative z-10 max-w-2xl">
+          <p className="premium-eyebrow text-gold">THE PREMIUM EXPERIENCE</p>
+          <h1 className="mt-2 text-3xl font-black leading-tight text-white sm:text-4xl">Unlock the <span className="vip-gold-text">VIP Experience.</span></h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-white/60">Enjoy high-definition streaming and a cleaner viewing experience with Hentai Kabar VIP.</p>
+          {vip && <span className="mt-4 inline-flex rounded-full border border-gold/30 bg-gold/10 px-3 py-1.5 text-xs font-bold text-gold">👑 Your VIP membership is active</span>}
         </div>
-        <div className="bg-gold/10 border border-gold/40 rounded-xl p-4">
-          <p className="font-bold mb-2 text-gold">👑 VIP {vip && '(Active)'}</p>
-          <ul className="space-y-1"><li>✓ 480p streaming</li><li>✓ 1080p Full HD</li><li>✓ Ad-free</li></ul>
-        </div>
-      </div>
-
-      <section className="space-y-2">
-        <h2 className="font-semibold">VIP Packages</h2>
-        <div className="grid grid-cols-2 gap-3">{VIP_PKGS.map((p) => <Card key={p.id} p={p} />)}</div>
-        <h2 className="font-semibold pt-2">Coin Bundles</h2>
-        <div className="grid grid-cols-3 gap-3">{COIN_PKGS.map((p) => <Card key={p.id} p={p} />)}</div>
+        <div className="vip-emblem" aria-hidden="true">♛</div>
       </section>
 
-      <section className="bg-card rounded-xl p-4 space-y-3">
-        <h2 className="font-semibold">Payment Info</h2>
-        <CopyRow label={settings.wave_info ? 'KPay' : 'KPay / Wave'} value={settings.kpay_info} />
-        <CopyRow label="Wave" value={settings.wave_info} />
+      <section className="grid gap-3 sm:grid-cols-2">
+        <div className="membership-card free-membership">
+          <span className="text-[10px] font-black uppercase tracking-[.2em] text-white/40">Standard</span>
+          <h2 className="mt-2 text-xl font-black text-white">Free Access</h2>
+          <ul className="mt-4 space-y-2 text-xs text-white/65"><li>✓ Standard 480p streaming</li><li>✓ Browse movies and series</li><li>✓ Save your watchlist</li><li>• Advertisements may appear</li></ul>
+        </div>
+        <div className="membership-card vip-membership">
+          <span className="text-[10px] font-black uppercase tracking-[.2em] text-gold">Premium membership</span>
+          <h2 className="mt-2 text-xl font-black text-white">VIP Access <span className="text-gold">♛</span></h2>
+          <ul className="mt-4 space-y-2 text-xs text-white/80"><li>✦ 1080p Full HD where available</li><li>✦ Ad-free viewing experience</li><li>✦ Premium member badge</li><li>✦ Priority viewing experience</li></ul>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <div><p className="premium-eyebrow">CHOOSE YOUR PLAN</p><h2 className="mt-1 text-xl font-black text-white">VIP Packages</h2></div>
+        <div className="grid gap-3 sm:grid-cols-2">{VIP_PKGS.map(p => <Card key={p.id} p={p}/>)}</div>
+        <div className="pt-3"><p className="premium-eyebrow">ADD TO YOUR BALANCE</p><h2 className="mt-1 text-xl font-black text-white">Coin Bundles</h2></div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{COIN_PKGS.map(p => <Card key={p.id} p={p}/>)}</div>
+      </section>
+
+      <section className="payment-panel space-y-4">
+        <div><p className="premium-eyebrow">SECURE MANUAL PAYMENT</p><h2 className="text-xl font-black text-white">Complete Your Order</h2><p className="mt-1 text-xs text-gray-500">Select a package, transfer the amount, then upload your receipt.</p></div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <CopyRow label={settings.kpay_info ? 'KBZPay' : 'KBZPay / Wave'} value={settings.kpay_info}/>
+          <CopyRow label="Wave Money" value={settings.wave_info}/>
+        </div>
         {!settings.kpay_info && !settings.wave_info && <p className="text-sm text-gray-400">Payment info not set yet.</p>}
-        <div>
-          <label className="text-sm text-gray-300">Upload receipt screenshot</label>
-          <input type="file" accept="image/*" className="input mt-1" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+        <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div>
+            <label className="mb-2 block text-xs font-semibold text-gray-300">Upload payment receipt (max 5MB)</label>
+            <input type="file" accept="image/*" className="input" onChange={e => setFile(e.target.files?.[0] || null)}/>
+            {file && <p className="mt-1 text-[10px] text-gold">Selected: {file.name}</p>}
+          </div>
+          <button className="btn-gold w-full sm:min-w-56" disabled={busy || loading} onClick={submit}>{busy ? 'Submitting…' : pkg ? `Submit · ${pkg.label}` : 'Select a package first'}</button>
         </div>
-        <button className="btn-gold w-full" disabled={busy} onClick={submit}>
-          {busy ? 'Submitting…' : pkg ? `Submit Payment – ${pkg.label}` : 'Select a package'}
-        </button>
-        {!loading && !user && <p className="text-xs text-gray-400 text-center">You need to login first.</p>}
+        {!loading && !user && <p className="text-center text-xs text-gray-500">Please login before submitting your order.</p>}
       </section>
 
-      {user && history.length > 0 && (
-        <section>
-          <h2 className="font-semibold mb-2">Pending Top-Ups</h2>
-          <div className="overflow-x-auto bg-card rounded-xl">
-            <table className="w-full text-sm">
-              <thead className="text-gray-400 text-left"><tr><th className="p-3">Date</th><th>Package</th><th>Price</th><th>Status</th></tr></thead>
-              <tbody>
-                {history.map((h) => (
-                  <tr key={h.id} className="border-t border-white/5">
-                    <td className="p-3">{new Date(h.created_at).toLocaleDateString()}</td><td>{h.package_label}</td><td>{h.price}</td>
-                    <td><span className={`pill ${stCls[h.status]}`}>{h.status}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      {user && history.length > 0 && <section className="payment-panel">
+        <p className="premium-eyebrow">YOUR ACCOUNT</p><h2 className="mb-3 text-lg font-black text-white">Pending Top-Ups</h2>
+        <div className="overflow-x-auto rounded-xl border border-white/10"><table className="w-full text-sm"><thead className="bg-white/[.04] text-left text-gray-400"><tr><th className="p-3">Date</th><th>Package</th><th>Price</th><th>Status</th></tr></thead><tbody>{history.map(h => <tr key={h.id} className="border-t border-white/5"><td className="p-3">{new Date(h.created_at).toLocaleDateString()}</td><td>{h.package_label}</td><td>{h.price}</td><td><span className={`pill ${stCls[h.status]}`}>{h.status}</span></td></tr>)}</tbody></table></div>
+      </section>}
     </main>
   )
 }
