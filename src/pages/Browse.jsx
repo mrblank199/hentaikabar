@@ -4,8 +4,10 @@ import { supabase } from '../lib/supabase'
 import { parseGenres } from '../lib/utils'
 import MovieCard, { CardSkeleton } from '../components/MovieCard'
 import BannerAd from '../components/BannerAd'
+import { useLanguage } from '../context/AppContext'
 
 export default function Browse() {
+  const { t } = useLanguage()
   const [params, setParams] = useSearchParams()
   const [movies, setMovies] = useState(null)
   const genre = params.get('genre') || 'All'
@@ -37,8 +39,8 @@ export default function Browse() {
       <section className="page-intro-panel">
         <div>
           <p className="premium-eyebrow">THE COLLECTION</p>
-          <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">Discover <span className="text-pink">Stories.</span></h1>
-          <p className="mt-2 max-w-xl text-sm text-gray-400">Find your next favourite movie or series in the Hentai Kabar collection.</p>
+          <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{t('Discover Stories.')}</h1>
+          <p className="mt-2 max-w-xl text-sm text-gray-400">{t('Find your next favourite movie or series in the Hentai Kabar collection.')}</p>
         </div>
         <div className="intro-count"><strong>{movies ? results.length : '—'}</strong><span>titles</span></div>
       </section>
@@ -48,12 +50,12 @@ export default function Browse() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex rounded-full border border-white/10 bg-black/25 p-1">
-            {[['all','All'],['movie','Movies'],['series','Series']].map(([v,label]) => <button key={v} onClick={() => update('type',v)} className={`rounded-full px-4 py-2 text-[11px] font-bold transition ${type === v ? 'bg-white text-black shadow' : 'text-gray-400 hover:text-white'}`}>{label}</button>)}
+            {[['all',t('All')],['movie',t('Movies')],['series',t('Series')]].map(([v,label]) => <button key={v} onClick={() => update('type',v)} className={`rounded-full px-4 py-2 text-[11px] font-bold transition ${type === v ? 'bg-white text-black shadow' : 'text-gray-400 hover:text-white'}`}>{label}</button>)}
           </div>
           <div className="flex items-center gap-2">
-            {q && <button onClick={() => update('q','')} className="text-xs text-pink px-2">Clear search ×</button>}
+            {q && <button onClick={() => update('q','')} className="text-xs text-pink px-2">{t('Clear search ×')}</button>}
             <select aria-label="Sort titles" value={sort} onChange={e => update('sort',e.target.value)} className="rounded-full border border-white/10 bg-[#171720] px-4 py-2.5 text-xs text-gray-200 outline-none focus:border-pink/50">
-              <option value="newest">Recently Added</option><option value="trending">Most Watched</option><option value="az">A–Z</option>
+              <option value="newest">{t('Recently Added')}</option><option value="trending">{t('Most Watched')}</option><option value="az">A–Z</option>
             </select>
           </div>
         </div>
@@ -62,7 +64,7 @@ export default function Browse() {
       <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-widest text-gray-500">{q ? `Results for “${q}”` : genre === 'All' ? 'All titles' : genre}</p><span className="text-xs text-gray-500">{movies ? results.length : '…'} results</span></div>
       {!movies ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">{Array.from({length:12},(_,i)=><CardSkeleton key={i}/>)}</div>
         : results.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">{results.map(m=><MovieCard key={m.id} movie={m}/>)}</div>
-        : <div className="empty-premium"><p className="text-4xl mb-3">⌕</p><p className="font-bold text-white">No titles found</p><p className="text-sm text-gray-500 mt-1">Try another genre or search term.</p><Link to="/" className="inline-flex mt-4 text-pink text-sm font-bold">Back to Home ↗</Link></div>}
+        : <div className="empty-premium"><p className="text-4xl mb-3">⌕</p><p className="font-bold text-white">{t('No titles found')}</p><p className="text-sm text-gray-500 mt-1">{t('Try another genre or search term.')}</p><Link to="/" className="inline-flex mt-4 text-pink text-sm font-bold">{t('Back to Home ↗')}</Link></div>}
     </main>
   )
 }
