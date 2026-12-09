@@ -224,9 +224,43 @@ grant select on public.public_movies, public.public_episodes to anon, authentica
 
 -- Active VIP check on the server
 create or replace function public._is_active_vip(p public.profiles) returns boolean
-language sql immutable as $$
+language sql stable as $function$
   select p.is_vip = true and p.vip_expires_at is not null and p.vip_expires_at > now();
-$$;
+$function$;
+
+-- Expired VIP memberships are persisted as Free daily by pg_cron.
+create or replace function public.expire_expired_vips() returns integer
+language plpgsql security definer set search_path = public as $function$
+declare affected integer;
+begin
+  update public.profiles
+     set is_vip = false
+   where is_vip = true
+     and vip_expires_at is not null
+     and vip_expires_at <= now();
+  get diagnostics affected = row_count;
+  return affected;
+end
+$function$;
+
+revoke all on function public.expire_expired_vips() from public, anon, authenticated;
+grant execute on function public.expire_expired_vips() to service_role;
+
+-- Requires Supabase's pg_cron extension (available in Supabase projects).
+create extension if not exists pg_cron;
+do $block$
+begin
+  if exists (select 1 from cron.job where jobname = 'expire-vip-memberships-daily') then
+    perform cron.unschedule(jobid)
+      from cron.job where jobname = 'expire-vip-memberships-daily';
+  end if;
+  perform cron.schedule(
+    'expire-vip-memberships-daily',
+    '5 0 * * *',
+    'select public.expire_expired_vips();'
+  );
+end
+$block$;
 
 create or replace function public.get_1080p_stream(p_target_id uuid, p_is_episode boolean default false)
 returns text language plpgsql security definer set search_path = public as $$
@@ -260,6 +294,7 @@ begin
   if auth.uid() is null then raise exception 'NOT_AUTHENTICATED'; end if;
   select * into prof from public.profiles where id = auth.uid() for update;
   if not found then raise exception 'PROFILE_NOT_FOUND'; end if;
+  if not public._is_active_vip(prof) then raise exception 'VIP_REQUIRED'; end if;
   if p_is_episode then select download_url, coin_cost into v, cost from public.episodes where id = p_target_id;
   else select download_url, coin_cost into v, cost from public.movies where id = p_target_id; end if;
   if v is null or v = '' then raise exception 'NO_DOWNLOAD_AVAILABLE'; end if;
