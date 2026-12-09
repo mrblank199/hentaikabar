@@ -151,3 +151,14 @@ img, video, iframe, canvas, svg {
     flex-wrap: wrap;
   }
 }
+
+
+/* Keep mobile content inside the viewport: filters and resume cards wrap instead of creating sideways scroll. */
+@media (max-width: 767px) {
+  .filter-panel > .flex.gap-2.overflow-x-auto { flex-wrap: wrap; overflow: visible; max-width: 100%; white-space: normal; }
+  .filter-panel .genre-chip { flex: 0 1 auto; max-width: 100%; white-space: normal; }
+  .continue-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .continue-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
