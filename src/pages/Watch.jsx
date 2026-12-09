@@ -19,6 +19,7 @@ export default function Watch() {
   const [episodes, setEpisodes] = useState([])
   const [epId, setEpId] = useState(params.get('ep'))
   const [quality, setQuality] = useState('480')
+  const [url480, setUrl480] = useState(null)
   const [url1080, setUrl1080] = useState(null)
   const [modal, setModal] = useState(null)
   const [missing, setMissing] = useState(false)
@@ -29,7 +30,7 @@ export default function Watch() {
 
   useEffect(() => {
     let active = true
-    setMovie(null); setMissing(false); setQuality('480'); setUrl1080(null)
+    setMovie(null); setMissing(false); setQuality('480'); setUrl480(null); setUrl1080(null)
     const load = async () => {
       const { data, error } = await supabase.from('public_movies').select('*').eq('id', id).maybeSingle()
       if (!active) return
@@ -88,6 +89,39 @@ export default function Watch() {
   const target = isSeries ? episodes.find((e) => e.id === epId) : movie
 
   useEffect(() => {
+    let active = true
+    const source = target?.url_480p
+    if (!source) { setUrl480(null); return }
+    if (!source.startsWith('cfstream:')) { setUrl480(source); return }
+    setUrl480(null)
+    const loadPlayback = async () => {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const { data, error } = await supabase.functions.invoke('streaming', {
+          body: { action: 'playback', target_id: target.id, is_episode: isSeries, quality: '480' },
+        })
+        if (!active) return
+        if (!error && data?.stream_url) {
+          setUrl480(data.stream_url)
+          return
+        }
+        const processing = data?.error === 'VIDEO_PROCESSING' || error?.context?.status === 425
+        if (!processing) {
+          console.error('480p playback token failed:', error || data?.error)
+          setUrl480(null)
+          return
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 3000))
+      }
+      if (active) {
+        console.warn('Cloudflare video is still processing.')
+        setUrl480(null)
+      }
+    }
+    loadPlayback()
+    return () => { active = false }
+  }, [target?.id, target?.url_480p, isSeries])
+
+  useEffect(() => {
     const p = getProgressMap()[id]
     startRef.current = p && (!isSeries || p.epId === epId) ? p.time || 0 : 0
   }, [id, epId, isSeries])
@@ -100,31 +134,37 @@ export default function Watch() {
     }
     if (!target) return null
 
-    const { data, error } = await supabase.rpc('unlock_1080p_access', {
-      p_target_id: target.id,
-      p_is_episode: isSeries,
-    })
-
-    if (error) {
-      if (error.message.includes('NOT_AUTHENTICATED')) {
-        openAuth('login')
-      } else if (error.message.includes('COINS_INSUFFICIENT')) {
-        await refreshProfile()
-        setModal('coins')
-      } else if (error.message.includes('NO_1080P_AVAILABLE')) {
-        toast.info('1080p is not available for this title yet.')
-      } else {
-        console.error('1080p unlock failed:', error)
-        toast.error('Could not unlock 1080p. Please try again.')
+    let data = null
+    let error = null
+    let result = null
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const response = await supabase.functions.invoke('streaming', {
+        body: { action: 'playback', target_id: target.id, is_episode: isSeries, quality: '1080' },
+      })
+      data = response.data
+      error = response.error
+      result = data
+      if (error?.context && typeof error.context.clone === 'function') {
+        try { result = await error.context.clone().json() } catch { /* use SDK error below */ }
       }
+      const processing = result?.error === 'VIDEO_PROCESSING' || error?.context?.status === 425
+      if (!processing) break
+      await new Promise((resolve) => window.setTimeout(resolve, 3000))
+    }
+    if (error || result?.error || !result?.stream_url) {
+      const message = result?.error || error?.message || 'Playback request failed'
+      if (message.includes('NOT_AUTHENTICATED')) openAuth('login')
+      else if (message.includes('COINS_INSUFFICIENT')) { await refreshProfile(); setModal('coins') }
+      else if (message.includes('NO_1080P_AVAILABLE')) toast.info('1080p is not available for this title yet.')
+      else if (message.includes('VIDEO_PROCESSING')) toast.info('Video is still processing. Please try again shortly.')
+      else { console.error('1080p unlock failed:', error || message); toast.error('Could not unlock 1080p. Please try again.') }
       return null
     }
-
-    if (Number(data?.coins_charged) > 0) {
+    if (Number(result?.coins_charged) > 0) {
       await refreshProfile()
-      toast.success('1080p unlocked. ' + data.coins_charged + ' coin(s) used.')
+      toast.success('1080p unlocked. ' + result.coins_charged + ' coin(s) used.')
     }
-    return data
+    return result
   }
 
   const selectQuality = async (q, silent = false) => {
@@ -150,19 +190,16 @@ export default function Watch() {
   }
 
   useEffect(() => {
-    if (!target || !profile || unlocking) return
-    if (params.get('q') === '1080') {
-      selectQuality('1080', true)
-      setParams({}, { replace: true })
-    } else if (vip && target.has_1080p && quality !== '1080') {
-      selectQuality('1080', true)
-    }
-  }, [target?.id, vip, profile?.id]) // eslint-disable-line
+    if (!target || !profile || unlocking || params.get('q') !== '1080') return
+    selectQuality('1080', true)
+    setParams({}, { replace: true })
+  }, [target?.id, profile?.id]) // eslint-disable-line
 
   const changeEpisode = (e) => {
     setEpId(e.id)
     setQuality('480')
     setUrl1080(null)
+    setUrl480(null)
   }
 
   const download = async () => {
@@ -201,7 +238,7 @@ export default function Watch() {
   if (missing) return <div className="p-10 text-center text-gray-400">Title not found. <Link className="text-pink" to="/">Go home</Link></div>
   if (!movie) return <div className="max-w-5xl mx-auto p-3"><div className="aspect-video rounded-xl skeleton" /></div>
 
-  const src = quality === '1080' ? url1080 : target?.url_480p
+  const src = quality === '1080' ? url1080 : url480
   const has1080 = target?.has_1080p
   const coinCost = Math.max(0, Number(target?.coin_cost) || 0)
 
