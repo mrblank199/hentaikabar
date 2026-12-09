@@ -182,6 +182,9 @@ drop policy if exists "Public read access" on public.site_settings;
 drop policy if exists "Public read site_settings" on public.site_settings;
 drop policy if exists settings_select on public.site_settings;
 drop policy if exists settings_admin_write on public.site_settings;
+drop policy if exists settings_admin_insert on public.site_settings;
+drop policy if exists settings_admin_update on public.site_settings;
+drop policy if exists settings_admin_delete on public.site_settings;
 
 -- Profiles: users may read only their own row; admins may read all rows.
 create policy profiles_select on public.profiles for select to authenticated
@@ -221,8 +224,12 @@ create policy mreq_admin_update on public.movie_requests for update to authentic
 
 -- Site settings are public-readable; only admins can modify them.
 create policy settings_select on public.site_settings for select to anon, authenticated using (true);
-create policy settings_admin_write on public.site_settings for all to authenticated
+create policy settings_admin_insert on public.site_settings for insert to authenticated
+  with check (public.is_admin());
+create policy settings_admin_update on public.site_settings for update to authenticated
   using (public.is_admin()) with check (public.is_admin());
+create policy settings_admin_delete on public.site_settings for delete to authenticated
+  using (public.is_admin());
 
 -- ---------- TABLE PRIVILEGES (defence in depth) ----------
 revoke all on table public.profiles, public.movies, public.episodes, public.topup_requests,
