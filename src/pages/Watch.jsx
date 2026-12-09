@@ -13,20 +13,18 @@ export default function Watch() {
   const { user, vip, openAuth, refreshProfile, profile } = useAuth()
   const toast = useToast()
   const { ids, toggle } = useWatchlist()
-
   const [movie, setMovie] = useState(null)
   const [episodes, setEpisodes] = useState([])
   const [epId, setEpId] = useState(params.get('ep'))
   const [quality, setQuality] = useState('480')
   const [url1080, setUrl1080] = useState(null)
-  const [modal, setModal] = useState(null) // 'vip'
+  const [modal, setModal] = useState(null)
   const [missing, setMissing] = useState(false)
+  const [unlocking, setUnlocking] = useState(false)
   const startRef = useRef(0)
   const viewRequestsRef = useRef(new Set())
-
   const isCheckingVip = Boolean(user && !profile)
 
-  // Load movie + episodes and record one view per browser session.
   useEffect(() => {
     let active = true
     setMovie(null); setMissing(false); setQuality('480'); setUrl1080(null)
@@ -40,7 +38,7 @@ export default function Watch() {
       }
       if (!data) return setMissing(true)
       setMovie(data)
-      document.title = `${data.title} – Hentai Kabar`
+      document.title = data.title + ' – Hentai Kabar'
       if (data.content_type === 'SERIES') {
         const { data: eps, error: episodeError } = await supabase.from('public_episodes').select('*').eq('series_id', id).order('episode_number')
         if (!active) return
@@ -49,7 +47,7 @@ export default function Watch() {
         setEpId((cur) => (eps?.some((e) => e.id === cur) ? cur : getProgressMap()[id]?.epId || eps?.[0]?.id || null))
       } else setEpisodes([])
 
-      const viewKey = `sf_view_${id}`
+      const viewKey = 'sf_view_' + id
       let alreadyCounted = false
       try {
         alreadyCounted = sessionStorage.getItem(viewKey) === '1'
@@ -87,29 +85,71 @@ export default function Watch() {
   const isSeries = movie?.content_type === 'SERIES'
   const target = isSeries ? episodes.find((e) => e.id === epId) : movie
 
-  // Resume time from saved progress (only if same episode)
   useEffect(() => {
     const p = getProgressMap()[id]
     startRef.current = p && (!isSeries || p.epId === epId) ? p.time || 0 : 0
   }, [id, epId, isSeries])
 
-  const selectQuality = async (q, silent = false) => {
-    if (q === '480') { setQuality('480'); return }
-    if (!vip) { setModal('vip'); return }
-    if (!target) return
-    const { data, error } = await supabase.rpc('get_1080p_stream', { p_target_id: target.id, p_is_episode: isSeries })
-    if (error) {
-      if (error.message.includes('VIP_REQUIRED')) { setModal('vip'); refreshProfile() }
-      else if (!silent) toast.error(error.message.includes('NO_1080P') ? '1080p not available yet' : error.message)
-      return
+  // One server-side coin unlock grants both 1080p streaming and download for this content.
+  const unlock1080 = async () => {
+    if (!user) {
+      openAuth('login')
+      return null
     }
-    setUrl1080(data); setQuality('1080')
+    if (!target) return null
+
+    const { data, error } = await supabase.rpc('unlock_1080p_access', {
+      p_target_id: target.id,
+      p_is_episode: isSeries,
+    })
+
+    if (error) {
+      if (error.message.includes('NOT_AUTHENTICATED')) {
+        openAuth('login')
+      } else if (error.message.includes('COINS_INSUFFICIENT')) {
+        await refreshProfile()
+        setModal('coins')
+      } else if (error.message.includes('NO_1080P_AVAILABLE')) {
+        toast.info('1080p is not available for this title yet.')
+      } else {
+        console.error('1080p unlock failed:', error)
+        toast.error('Could not unlock 1080p. Please try again.')
+      }
+      return null
+    }
+
+    if (Number(data?.coins_charged) > 0) {
+      await refreshProfile()
+      toast.success('1080p unlocked. ' + data.coins_charged + ' coin(s) used.')
+    }
+    return data
   }
 
-  // Auto-open 1080p for VIP or hero link
+  const selectQuality = async (q, silent = false) => {
+    if (q === '480') {
+      setQuality('480')
+      return
+    }
+    if (unlocking || !target) return
+    if (!target.has_1080p) {
+      if (!silent) toast.info('1080p is not available for this title yet.')
+      return
+    }
+
+    setUnlocking(true)
+    try {
+      const access = await unlock1080()
+      if (!access?.stream_url) return
+      setUrl1080(access.stream_url)
+      setQuality('1080')
+    } finally {
+      setUnlocking(false)
+    }
+  }
+
   useEffect(() => {
-    if (!target) return
-    if (params.get('q') === '1080' && profile) {
+    if (!target || !profile || unlocking) return
+    if (params.get('q') === '1080') {
       selectQuality('1080', true)
       setParams({}, { replace: true })
     } else if (vip && target.has_1080p && quality !== '1080') {
@@ -118,20 +158,42 @@ export default function Watch() {
   }, [target?.id, vip, profile?.id]) // eslint-disable-line
 
   const changeEpisode = (e) => {
-    setEpId(e.id); setQuality('480'); setUrl1080(null)
+    setEpId(e.id)
+    setQuality('480')
+    setUrl1080(null)
   }
 
   const download = async () => {
-    if (!user) { openAuth('login'); return }
-    if (!vip) { setModal('vip'); return }
-
-    const { data, error } = await supabase.rpc('unlock_download', { p_target_id: target.id, p_is_episode: isSeries })
-    if (error) {
-      if (error.message.includes('VIP_REQUIRED')) { setModal('vip'); refreshProfile() }
-      else toast.error(error.message.includes('NO_DOWNLOAD') ? '1080p download not available yet' : error.message)
+    if (!user) {
+      openAuth('login')
       return
     }
-    window.open(data, '_blank', 'noopener')
+    if (!target || !target.has_download || unlocking) return
+
+    // Open the tab synchronously from the click so mobile browsers do not block it
+    // after the asynchronous coin/VIP authorization request completes.
+    const downloadTab = window.open('about:blank', '_blank')
+    setUnlocking(true)
+    try {
+      const access = await unlock1080()
+      if (!access) {
+        downloadTab?.close()
+        return
+      }
+      if (!access.download_url) {
+        downloadTab?.close()
+        toast.info('1080p download is not available for this title yet.')
+        return
+      }
+      if (downloadTab) {
+        downloadTab.opener = null
+        downloadTab.location.href = access.download_url
+      } else {
+        window.location.href = access.download_url
+      }
+    } finally {
+      setUnlocking(false)
+    }
   }
 
   if (missing) return <div className="p-10 text-center text-gray-400">Title not found. <Link className="text-pink" to="/">Go home</Link></div>
@@ -139,15 +201,21 @@ export default function Watch() {
 
   const src = quality === '1080' ? url1080 : target?.url_480p
   const has1080 = target?.has_1080p
+  const coinCost = Math.max(0, Number(target?.coin_cost) || 0)
 
   return (
     <main className="max-w-5xl mx-auto px-3 py-3 space-y-4">
-      <VideoPlayer key={`${target?.id}-${quality}`} src={src} movieId={movie.id} epId={isSeries ? target?.id : null} startTime={startRef.current} />
+      <VideoPlayer key={(target?.id || '') + '-' + quality} src={src} movieId={movie.id} epId={isSeries ? target?.id : null} startTime={startRef.current} />
 
-      <div className="flex gap-2">
-        <button onClick={() => selectQuality('480')} className={`pill !px-4 !py-1.5 ${quality === '480' ? 'bg-pink' : 'bg-white/10'}`}>480p Free</button>
-        <button onClick={() => (has1080 ? selectQuality('1080') : toast.info('1080p not available for this title'))}
-          className={`pill !px-4 !py-1.5 ${quality === '1080' ? 'bg-gold text-black' : 'bg-gold/15 text-gold'}`}>1080p VIP 👑</button>
+      <div className="flex gap-2 flex-wrap">
+        <button onClick={() => selectQuality('480')} className={'pill !px-4 !py-1.5 ' + (quality === '480' ? 'bg-pink' : 'bg-white/10')}>480p Free</button>
+        <button
+          onClick={() => selectQuality('1080')}
+          disabled={!has1080 || unlocking}
+          className={'pill !px-4 !py-1.5 ' + (quality === '1080' ? 'bg-gold text-black' : 'bg-gold/15 text-gold') + ' disabled:opacity-50'}
+        >
+          {unlocking ? 'Unlocking…' : vip ? '1080p VIP Free 👑' : '1080p • ' + coinCost + ' Coins'}
+        </button>
       </div>
 
       {!vip && !isCheckingVip && <BannerAd isVip={vip} loading={isCheckingVip} />}
@@ -158,7 +226,7 @@ export default function Watch() {
           <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
             {episodes.map((e) => (
               <button key={e.id} onClick={() => changeEpisode(e)}
-                className={`rounded-lg py-2 text-sm font-medium ${e.id === epId ? 'bg-pink' : 'bg-card hover:bg-white/10'}`}>EP {e.episode_number}</button>
+                className={'rounded-lg py-2 text-sm font-medium ' + (e.id === epId ? 'bg-pink' : 'bg-card hover:bg-white/10')}>EP {e.episode_number}</button>
             ))}
             {episodes.length === 0 && <p className="text-gray-400 text-sm col-span-full">No episodes yet.</p>}
           </div>
@@ -168,28 +236,31 @@ export default function Watch() {
       <section className="bg-card rounded-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold">{movie.title}{isSeries && target ? ` – EP ${target.episode_number}` : ''}</h1>
+            <h1 className="text-xl font-bold">{movie.title}{isSeries && target ? ' – EP ' + target.episode_number : ''}</h1>
             <p className="text-xs text-gray-400">👁️ {movie.views} views</p>
           </div>
-          <span className={`pill font-bold ${isSeries ? 'bg-blue-600' : 'bg-pink'}`}>{movie.content_type}</span>
+          <span className={'pill font-bold ' + (isSeries ? 'bg-blue-600' : 'bg-pink')}>{movie.content_type}</span>
         </div>
         <div className="flex gap-2 flex-wrap">
-          {parseGenres(movie.genre).map((g) => <Link key={g} to={`/browse?genre=${encodeURIComponent(g)}`} className="pill bg-white/10 hover:bg-pink/20 hover:text-pink transition">{g}</Link>)}
+          {parseGenres(movie.genre).map((g) => <Link key={g} to={'/browse?genre=' + encodeURIComponent(g)} className="pill bg-white/10 hover:bg-pink/20 hover:text-pink transition">{g}</Link>)}
         </div>
         <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-line">{movie.description}</p>
         <div className="flex gap-2 flex-wrap">
           <button onClick={() => toggle(movie.id)} className="btn-ghost">{ids.has(movie.id) ? '❤️ Saved' : '🤍 Save to Watchlist'}</button>
           {target?.has_download && (
-            <button onClick={download} className="btn-gold">
-              {vip ? '⬇ Download 1080p (VIP Free 👑)' : '⬇ Download 1080p (VIP Only 👑)'}
+            <button onClick={download} disabled={unlocking} className="btn-gold disabled:opacity-50">
+              {unlocking ? 'Unlocking…' : vip ? '⬇ Download 1080p (VIP Free 👑)' : '⬇ Download 1080p (' + coinCost + ' Coins)'}
             </button>
           )}
         </div>
       </section>
 
-      <Modal open={modal === 'vip'} onClose={() => setModal(null)} title="VIP Required for 1080p 👑">
-        <p className="text-sm text-gray-300 mb-4">Upgrade to VIP to stream & download 1080p Full HD with an ad-free experience.</p>
-        <Link to="/topup" className="btn-gold w-full">Go to Top-Up</Link>
+      <Modal open={modal === 'coins'} onClose={() => setModal(null)} title="Not enough coins 🪙">
+        <p className="text-sm text-gray-300 mb-2">
+          1080p streaming and download share one unlock. This title needs {coinCost} coin(s); your current balance is {Number(profile?.coins) || 0}.
+        </p>
+        <p className="text-xs text-gray-400 mb-4">You only pay once for this movie or episode. After unlocking, both 1080p streaming and download are available without paying again.</p>
+        <Link to="/topup" onClick={() => setModal(null)} className="btn-gold w-full">Buy Coins</Link>
       </Modal>
     </main>
   )
