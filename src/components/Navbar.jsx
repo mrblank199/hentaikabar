@@ -7,12 +7,13 @@ import { fmtDate, todayYangon, vipDaysLeft } from '../lib/utils'
 export default function Navbar() {
   const { user, profile, vip, isAdmin, openAuth, signOut, refreshProfile } = useAuth()
   const { settings } = useSettings()
-  const { language, setLanguage, t } = useLanguage()
+  const { language, setLanguage, theme, setTheme, t } = useLanguage()
   const toast = useToast()
   const navigate = useNavigate()
   const location = useLocation()
   const [params, setParams] = useSearchParams()
   const [showProfile, setShowProfile] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const menuRef = useRef(null)
   const q = params.get('q') || ''
@@ -71,20 +72,35 @@ export default function Navbar() {
             {vip ? <span className="header-action vip-status">VIP · {vipDaysLeft(profile)}d</span> : <Link to="/topup" className="header-action vip-cta">{t('Get VIP')}</Link>}
             <Link to="/topup" className="header-action coin-status">{profile?.coins ?? 0} coins</Link>
             <div className="relative" ref={menuRef}>
-              <button onClick={() => setShowProfile((value) => !value)} className="header-action profile-trigger" aria-expanded={showProfile} aria-label={t('Account menu')}>
+              <button onClick={() => { setShowProfile((value) => !value); setShowSettings(false) }} className="header-action profile-trigger" aria-expanded={showProfile} aria-label={t('Account menu')}>
                 <span className="profile-avatar">{user.email?.slice(0, 1).toUpperCase()}</span><span className="hidden sm:inline max-w-[100px] truncate">{user.email?.split('@')[0]}</span><span className="text-[9px] text-white/40">⌄</span>
               </button>
-              {showProfile && <div className="profile-menu absolute right-0 top-full mt-3 w-72 rounded-2xl border border-white/10 p-4 text-xs shadow-2xl z-50 animate-fade">
+              {showProfile && <div className="profile-menu absolute right-0 top-full mt-3 w-72 max-h-[min(78vh,620px)] overflow-y-auto rounded-2xl border border-white/10 p-4 text-xs shadow-2xl z-50 animate-fade">
                 <div className="border-b border-white/10 pb-3"><p className="text-[10px] uppercase tracking-widest text-gray-500">{t('Signed in as')}</p><p className="mt-1 truncate font-bold text-white">{user.email}</p><div className="mt-2 flex flex-wrap gap-1.5">
                   {isAdmin && <span className="rounded-full border border-pink/30 bg-pink/10 px-2 py-1 text-[9px] font-bold text-pink">ADMIN</span>}
                   <span className={vip ? 'rounded-full border border-gold/30 bg-gold/10 px-2 py-1 text-[9px] font-bold text-gold' : 'rounded-full bg-white/10 px-2 py-1 text-[9px] text-gray-300'}>{vip ? `VIP · ${vipDaysLeft(profile)}d left` : t('Free member')}</span>
                 </div></div>
                 <div className="border-b border-white/10 py-3">
-                  <p className="mb-2 text-[10px] uppercase tracking-widest text-gray-500">{t('Language')}</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button type="button" onClick={async () => { await setLanguage('en'); toast.success(t('Language updated')); }} className={`rounded-lg border px-3 py-2 font-bold transition ${language === 'en' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>English · EN</button>
-                    <button type="button" onClick={async () => { await setLanguage('mm'); toast.success('ဘာသာစကား ပြောင်းလဲပြီးပါပြီ'); }} className={`rounded-lg border px-3 py-2 font-bold transition ${language === 'mm' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>မြန်မာ · MM</button>
-                  </div>
+                  <button type="button" onClick={() => setShowSettings((value) => !value)} className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[.045] px-3 py-3 text-left font-bold text-white transition hover:bg-white/[.08]" aria-expanded={showSettings}>
+                    <span className="flex items-center gap-2"><span aria-hidden="true">⚙</span>{t('Settings')}</span>
+                    <span className="text-gray-400">{showSettings ? '−' : '＋'}</span>
+                  </button>
+                  {showSettings && <div className="mt-3 space-y-4 rounded-xl border border-white/10 bg-black/10 p-3">
+                    <section>
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-500">{t('Language')}</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button type="button" onClick={async () => { await setLanguage('en'); toast.success('Language updated'); }} className={`rounded-lg border px-3 py-2.5 font-bold transition ${language === 'en' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>English · EN</button>
+                        <button type="button" onClick={async () => { await setLanguage('mm'); toast.success('ဘာသာစကား ပြောင်းလဲပြီးပါပြီ'); }} className={`rounded-lg border px-3 py-2.5 font-bold transition ${language === 'mm' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}>မြန်မာ · MM</button>
+                      </div>
+                    </section>
+                    <section>
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-500">{t('Appearance')}</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button type="button" onClick={async () => { await setTheme('light'); toast.success('Light mode enabled'); }} aria-pressed={theme === 'light'} className={`rounded-lg border px-3 py-2.5 font-bold transition ${theme === 'light' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}><span aria-hidden="true">☀ </span>{t('Light')}</button>
+                        <button type="button" onClick={async () => { await setTheme('dark'); toast.success('Dark mode enabled'); }} aria-pressed={theme === 'dark'} className={`rounded-lg border px-3 py-2.5 font-bold transition ${theme === 'dark' ? 'border-pink bg-pink/15 text-white' : 'border-white/10 bg-white/[.04] text-gray-400'}`}><span aria-hidden="true">☾ </span>{t('Dark')}</button>
+                      </div>
+                    </section>
+                  </div>}
                 </div>
                 <div className="space-y-2 py-3 text-gray-300">
                   <div className="flex justify-between"><span>{t('Coin balance')}</span><b className="text-gold">{profile?.coins ?? 0}</b></div>
