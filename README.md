@@ -31,7 +31,7 @@ Production build: `npm run build` (output in `dist/`).
 4. Deploy. `vercel.json` already rewrites all routes to `index.html`.
 
 ## 5. Site settings
-Open `/admin` → **Site & Ad Settings** (or use the bot) to set the marquee text, pop-up ad script URL (Adsterra/Monetag, must be https), Telegram contact, and KPay/Wave info.
+Open `/admin` → **Site & Ad Settings** to configure the marquee, first-party sponsor banner title/image/destination, Telegram contact, and KPay/Wave information. The banner is shown to Free members and hidden for active VIP members. It uses an HTTPS image URL and does not require third-party pop-up scripts or VPN-only ad networks. The Telegram bot must write the same `banner_ad_title`, `banner_ad_image`, and `banner_ad_url` keys.
 
 ## 6. Telegram admin bot on a Linux VPS (systemd)
 ```bash
