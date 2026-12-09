@@ -224,13 +224,13 @@ grant select on public.public_movies, public.public_episodes to anon, authentica
 
 -- Active VIP check on the server
 create or replace function public._is_active_vip(p public.profiles) returns boolean
-language sql stable as $
+language sql stable as $function$
   select p.is_vip = true and p.vip_expires_at is not null and p.vip_expires_at > now();
-$;
+$function$;
 
 -- Expired VIP memberships are persisted as Free daily by pg_cron.
 create or replace function public.expire_expired_vips() returns integer
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $function$
 declare affected integer;
 begin
   update public.profiles
@@ -240,14 +240,15 @@ begin
      and vip_expires_at <= now();
   get diagnostics affected = row_count;
   return affected;
-end $;
+end
+$function$;
 
 revoke all on function public.expire_expired_vips() from public, anon, authenticated;
 grant execute on function public.expire_expired_vips() to service_role;
 
 -- Requires Supabase's pg_cron extension (available in Supabase projects).
 create extension if not exists pg_cron;
-do $
+do $block$
 begin
   if exists (select 1 from cron.job where jobname = 'expire-vip-memberships-daily') then
     perform cron.unschedule(jobid)
@@ -258,7 +259,8 @@ begin
     '5 0 * * *',
     'select public.expire_expired_vips();'
   );
-end $;
+end
+$block$;
 
 create or replace function public.get_1080p_stream(p_target_id uuid, p_is_episode boolean default false)
 returns text language plpgsql security definer set search_path = public as $$
