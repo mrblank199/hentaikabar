@@ -96,7 +96,9 @@ export default function Home() {
         <span className="membership-inline-link">View plans →</span>
       </Link>}
 
-      {!q && <BannerAd />}\n\n      {continueItems.length > 0 && !q && <section className="collection-section">
+      {!q && <BannerAd />}
+
+      {continueItems.length > 0 && !q && <section className="collection-section">
         <SectionHeading eyebrow="RESUME" title="Continue watching" />
         <div className="continue-row">
           {continueItems.map(({ movie, pct, ep }) => {
