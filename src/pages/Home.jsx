@@ -24,7 +24,7 @@ function Hero({ movie }) {
         <h1>{movie.title}</h1>
         {movie.description && <p className="editorial-description">{movie.description}</p>}
         <div className="editorial-actions">
-          <Link to={`/watch/${movie.id}`} className="editorial-watch">{t('Watch title')} <span>→</span></Link>
+          <Link to={`/watch/${movie.id}`} className="editorial-watch">{t('Watch title')}</Link>
           {movie.has_1080p && <Link to={`/watch/${movie.id}?q=1080`} className="editorial-quality">1080p VIP</Link>}
         </div>
         <p className="editorial-footnote">HENTAI KABAR <span>·</span> {t('CURATED FOR YOUR NEXT WATCH')}</p>
@@ -39,7 +39,7 @@ function SectionHeading({ eyebrow, title, to, link = 'View all' }) {
   return (
     <div className="collection-heading">
       <div><p>{eyebrow}</p><h2>{title}</h2></div>
-      {to && <Link to={to}>{link} <span>→</span></Link>}
+      {to && <Link to={to}>{link}</Link>}
     </div>
   )
 }
@@ -97,7 +97,7 @@ export default function Home() {
       {!q && <Link to="/topup" className="membership-inline">
         <span className="membership-inline-label">MEMBERSHIP</span>
         <span className="membership-inline-copy"><strong>{t('Go further with VIP')}</strong><small>{t('1080p playback on supported titles and an ad-free experience.')}</small></span>
-        <span className="membership-inline-link">{t('View plans')} →</span>
+        <span className="membership-inline-link">{t('View plans')}</span>
       </Link>}
 
       {!q && <BannerAd />}
@@ -116,7 +116,7 @@ export default function Home() {
       </section>}
 
       <section className="genre-section">
-        <div className="genre-heading"><div><p>{t('FIND YOUR NEXT WATCH')}</p><h2>{t('Browse by genre')}</h2></div><Link to="/genres">{t('All genres')} →</Link></div>
+        <div className="genre-heading"><div><p>{t('FIND YOUR NEXT WATCH')}</p><h2>{t('Browse by genre')}</h2></div><Link to="/genres">{t('All genres')}</Link></div>
         <div className="genre-row">
           {dynamicGenres.map((item) => <button key={item} onClick={() => setGenre(item)} className={genre === item ? 'genre-filter is-selected' : 'genre-filter'}>{item}</button>)}
         </div>

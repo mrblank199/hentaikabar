@@ -60,7 +60,7 @@ export default function RequestPage() {
         <form onSubmit={submit} className="space-y-4">
           <label className="request-field"><span>{t('Movie or series title')}</span><input required maxLength={120} placeholder={t('Enter the exact title…')} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
           <label className="request-field"><span>{t('Additional details')} <small>{t('Optional')}</small></span><textarea rows={3} maxLength={500} placeholder={t('Release year, language, season, or a reference link…')} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          <div className="request-form-footer"><p>{pending >= 3 ? t('You’ve reached the 3-request limit.') : t('Up to 3 pending requests at a time.')}</p><button className="request-submit" disabled={busy || pending >= 3 || !title.trim()}>{busy ? t('Sending…') : t('Send request →')}</button></div>
+          <div className="request-form-footer"><p>{pending >= 3 ? t('You’ve reached the 3-request limit.') : t('Up to 3 pending requests at a time.')}</p><button className="request-submit" disabled={busy || pending >= 3 || !title.trim()}>{busy ? t('Sending…') : t('Send request →').replace(' →', '')}</button></div>
         </form>
       </section>
       <section className="request-list-section">
