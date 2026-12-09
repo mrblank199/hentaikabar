@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { getProgressMap, parseGenres } from '../lib/utils'
-import MovieCard, { CardSkeleton } from '../components/MovieCard'
+import MovieCard, { CardSkeleton } from '../components/MovieCard'\nimport BannerAd from '../components/BannerAd'
 
 const toProxyUrl = (url) => url ? url.replace(/^https:\/\/[^/]+\.supabase\.co\/storage\//, '/sb-storage/') : ''
 
@@ -95,7 +95,7 @@ export default function Home() {
         <span className="membership-inline-link">View plans →</span>
       </Link>}
 
-      {continueItems.length > 0 && !q && <section className="collection-section">
+      {!q && <BannerAd />}\n\n      {continueItems.length > 0 && !q && <section className="collection-section">
         <SectionHeading eyebrow="RESUME" title="Continue watching" />
         <div className="continue-row">
           {continueItems.map(({ movie, pct, ep }) => {
