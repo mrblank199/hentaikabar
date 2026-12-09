@@ -111,3 +111,43 @@ input, textarea, select, [contenteditable="true"], [contenteditable=""] { -webki
   .movie-card, .movie-card img, .hero-primary, .package-card { transition: none !important; }
   .marquee-track, .skeleton { animation: none !important; }
 }
+
+/* Mobile viewport guard: prevent decorative layers and wide children from
+   creating page-level horizontal scrolling while preserving inner carousels. */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+body {
+  min-width: 0;
+}
+#root, #root > * {
+  min-width: 0;
+}
+img, video, iframe, canvas, svg {
+  max-width: 100%;
+}
+.home-shell, .premium-page {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.home-shell::before, .premium-page::before {
+  left: 0;
+  right: 0;
+}
+@media (max-width: 767px) {
+  .site-header-inner,
+  .site-brand,
+  .site-account,
+  .site-search,
+  .home-shell > *,
+  .premium-page > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .page-intro-panel {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+}
