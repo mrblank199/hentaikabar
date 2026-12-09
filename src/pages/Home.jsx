@@ -15,10 +15,10 @@ function Hero({ movie }) {
   return (
     <section className="editorial-hero">
       <div className="editorial-copy">
-        <p className="editorial-kicker"><span /> NOW SHOWING</p>
+        <p className="editorial-kicker"><span /> {t('NOW SHOWING')}</p>
         <div className="editorial-meta">
-          <span>{movie.content_type === 'SERIES' ? 'SERIES' : 'MOVIE'}</span>
-          {movie.has_1080p && <span className="editorial-vip">1080P AVAILABLE</span>}
+          <span>{t(movie.content_type === 'SERIES' ? 'SERIES' : 'MOVIE')}</span>
+          {movie.has_1080p && <span className="editorial-vip">{t('1080P AVAILABLE')}</span>}
           {genres.map((genre) => <span key={genre}>{genre}</span>)}
         </div>
         <h1>{movie.title}</h1>
@@ -27,7 +27,7 @@ function Hero({ movie }) {
           <Link to={`/watch/${movie.id}`} className="editorial-watch">{t('Watch title')} <span>→</span></Link>
           {movie.has_1080p && <Link to={`/watch/${movie.id}?q=1080`} className="editorial-quality">1080p VIP</Link>}
         </div>
-        <p className="editorial-footnote">HENTAI KABAR <span>·</span> CURATED FOR YOUR NEXT WATCH</p>
+        <p className="editorial-footnote">HENTAI KABAR <span>·</span> {t('CURATED FOR YOUR NEXT WATCH')}</p>
       </div>
       {poster && <Link to={`/watch/${movie.id}`} className="editorial-poster" aria-label={`Watch ${movie.title}`}><img src={poster} alt={movie.title} fetchPriority="high" /><span className="editorial-poster-shade" /></Link>}
     </section>
@@ -96,14 +96,14 @@ export default function Home() {
 
       {!q && <Link to="/topup" className="membership-inline">
         <span className="membership-inline-label">MEMBERSHIP</span>
-        <span className="membership-inline-copy"><strong>{t('Go further with VIP')}</strong><small>1080p playback on supported titles and an ad-free experience.</small></span>
+        <span className="membership-inline-copy"><strong>{t('Go further with VIP')}</strong><small>{t('1080p playback on supported titles and an ad-free experience.')}</small></span>
         <span className="membership-inline-link">{t('View plans')} →</span>
       </Link>}
 
       {!q && <BannerAd />}
 
       {continueItems.length > 0 && !q && <section className="collection-section">
-        <SectionHeading eyebrow="RESUME" title={t('Continue watching')} />
+        <SectionHeading eyebrow={t('RESUME')} title={t('Continue watching')} />
         <div className="continue-row">
           {continueItems.map(({ movie, pct, ep }) => {
             const poster = toProxyUrl(movie.poster_url)
@@ -124,21 +124,21 @@ export default function Home() {
 
       {!q && <>
         <section className="collection-section">
-          <SectionHeading eyebrow="JUST ADDED" title={t('Latest releases')} to="/browse?sort=newest" />
+          <SectionHeading eyebrow={t('JUST ADDED')} title={t('Latest releases')} to="/browse?sort=newest" />
           <div className="editorial-grid">{!movies ? grid([], 6) : latestItems.length ? grid(latestItems) : <p className="collection-empty">No titles in this genre yet.</p>}</div>
         </section>
         <section className="collection-section">
-          <SectionHeading eyebrow="POPULAR WITH MEMBERS" title={t('Most watched')} to="/browse?sort=trending" />
+          <SectionHeading eyebrow={t('POPULAR WITH MEMBERS')} title={t('Most watched')} to="/browse?sort=trending" />
           <div className="editorial-grid">{!movies ? grid([], 6) : trendingItems.length ? grid(trendingItems) : <p className="collection-empty">No titles available yet.</p>}</div>
         </section>
         {seriesItems.length > 0 && <section className="collection-section">
-          <SectionHeading eyebrow="EPISODIC STORIES" title={t('Series')} to="/browse?type=series" />
+          <SectionHeading eyebrow={t('EPISODIC STORIES')} title={t('Series')} to="/browse?type=series" />
           <div className="editorial-grid">{grid(seriesItems)}</div>
         </section>}
       </>}
 
       <section className="collection-section">
-        <SectionHeading eyebrow={q ? 'SEARCH' : 'THE LIBRARY'} title={t(q ? 'Search results' : 'Explore the collection')} to="/browse" link={t('All titles')} />
+        <SectionHeading eyebrow={t(q ? 'SEARCH' : 'THE LIBRARY')} title={t(q ? 'Search results' : 'Explore the collection')} to="/browse" link={t('All titles')} />
         <div className="editorial-grid">{!movies ? grid([], 12) : filtered.length ? grid(filtered) : <p className="collection-empty">{loadError ? 'Could not load titles. Please refresh and try again.' : 'No matching titles. Try a different search or genre.'}</p>}</div>
       </section>
     </main>
