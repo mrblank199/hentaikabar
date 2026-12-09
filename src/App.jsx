@@ -7,6 +7,7 @@ import BottomNav from './components/BottomNav'
 import Marquee from './components/Marquee'
 import TelegramButton from './components/TelegramButton'
 import AuthModal from './components/AuthModal'
+import PopUpAd from './components/PopUpAd'
 import Home from './pages/Home'
 import Browse from './pages/Browse'
 import Genres from './pages/Genres'
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
+    <PopUpAd />
     <BottomNav /><TelegramButton />
     <AuthModal />
   </div>
