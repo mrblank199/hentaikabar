@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSettings, useToast } from '../context/AppContext'
+import { uploadCloudflareVideo } from '../lib/cloudflareStream'
 
 const TABS = ['Manage Content', 'Top-up Requests', 'Movie Requests', 'Site & Ad Settings']
 const EMPTY = { title: '', description: '', poster_url: '', genre: '', content_type: 'MOVIE', url_480p: '', url_1080p: '', download_url: '', coin_cost: 5 }
@@ -12,6 +13,8 @@ function Episodes({ series }) {
   const [eps, setEps] = useState([])
   const [form, setForm] = useState({ ...EMPTY_EP })
   const [editId, setEditId] = useState(null)
+  const [video480File, setVideo480File] = useState(null)
+  const [video1080File, setVideo1080File] = useState(null)
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('episodes').select('*').eq('series_id', series.id).order('episode_number')
@@ -23,10 +26,29 @@ function Episodes({ series }) {
   const save = async (e) => {
     e.preventDefault()
     const payload = { ...form, series_id: series.id, episode_number: +form.episode_number, coin_cost: +form.coin_cost }
-    const q = editId ? supabase.from('episodes').update(payload).eq('id', editId) : supabase.from('episodes').insert(payload)
-    const { error } = await q
-    if (error) return toast.error(error.message)
-    toast.success('Episode saved'); setEditId(null); load()
+    let episodeId = editId
+    if (editId) {
+      const { error } = await supabase.from('episodes').update(payload).eq('id', editId)
+      if (error) return toast.error(error.message)
+    } else {
+      const { data, error } = await supabase.from('episodes').insert(payload).select('id').single()
+      if (error) return toast.error(error.message)
+      episodeId = data.id
+    }
+    try {
+      const updates = {}
+      if (video480File) updates.url_480p = await uploadCloudflareVideo(video480File)
+      if (video1080File) updates.url_1080p = await uploadCloudflareVideo(video1080File)
+      if (Object.keys(updates).length) {
+        const { error } = await supabase.from('episodes').update(updates).eq('id', episodeId)
+        if (error) throw error
+      }
+    } catch (error) {
+      toast.error('Episode saved, but video upload failed: ' + error.message)
+      return
+    }
+    toast.success('Episode saved')
+    setEditId(null); setVideo480File(null); setVideo1080File(null); load()
   }
   const del = async (id) => {
     if (!confirm('Delete episode?')) return
@@ -42,7 +64,7 @@ function Episodes({ series }) {
         <div key={ep.id} className="flex items-center justify-between bg-bg rounded p-2 text-sm">
           <span>EP {ep.episode_number} {ep.title && `– ${ep.title}`}</span>
           <span className="space-x-2">
-            <button className="text-blue-400" onClick={() => { setEditId(ep.id); setForm({ ...ep }) }}>Edit</button>
+            <button className="text-blue-400" onClick={() => { setEditId(ep.id); setForm({ ...ep }); setVideo480File(null); setVideo1080File(null) }}>Edit</button>
             <button className="text-red-400" onClick={() => del(ep.id)}>Delete</button>
           </span>
         </div>
@@ -68,6 +90,8 @@ function ContentTab() {
   const [editId, setEditId] = useState(null)
   const [coverMode, setCoverMode] = useState('upload')
   const [file, setFile] = useState(null)
+  const [video480File, setVideo480File] = useState(null)
+  const [video1080File, setVideo1080File] = useState(null)
   const [preview, setPreview] = useState('')
   const [open, setOpen] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -96,11 +120,30 @@ function ContentTab() {
     }
     const { id, created_at, views, ...rest } = form
     const payload = { ...rest, poster_url, coin_cost: +form.coin_cost }
-    const { error } = editId ? await supabase.from('movies').update(payload).eq('id', editId) : await supabase.from('movies').insert(payload)
+    let movieId = editId
+    if (editId) {
+      const { error } = await supabase.from('movies').update(payload).eq('id', editId)
+      if (error) { setBusy(false); return toast.error(error.message) }
+    } else {
+      const { data, error } = await supabase.from('movies').insert(payload).select('id').single()
+      if (error) { setBusy(false); return toast.error(error.message) }
+      movieId = data.id
+    }
+    try {
+      const updates = {}
+      if (video480File) updates.url_480p = await uploadCloudflareVideo(video480File)
+      if (video1080File) updates.url_1080p = await uploadCloudflareVideo(video1080File)
+      if (Object.keys(updates).length) {
+        const { error } = await supabase.from('movies').update(updates).eq('id', movieId)
+        if (error) throw error
+      }
+    } catch (error) {
+      setBusy(false)
+      return toast.error('Title saved, but video upload failed: ' + error.message)
+    }
     setBusy(false)
-    if (error) return toast.error(error.message)
     toast.success(editId ? 'Updated' : 'Created')
-    setForm({ ...EMPTY }); setEditId(null); setFile(null); load()
+    setForm({ ...EMPTY }); setEditId(null); setFile(null); setVideo480File(null); setVideo1080File(null); load()
   }
   const del = async (m) => {
     if (!confirm(`Delete “${m.title}”?`)) return
@@ -129,12 +172,18 @@ function ContentTab() {
           {(preview || form.poster_url) && <img src={preview || form.poster_url} alt="preview" className="h-32 mt-2 rounded" />}
         </div>
         {form.content_type === 'MOVIE' && <>
-          <input className="input col-span-2" placeholder="480p URL (mp4 / m3u8 / embed)" value={form.url_480p || ''} onChange={set('url_480p')} />
-          <input className="input col-span-2" placeholder="1080p URL" value={form.url_1080p || ''} onChange={set('url_1080p')} />
+          <input className="input col-span-2" placeholder="480p URL (optional legacy URL)" value={form.url_480p || ''} onChange={set('url_480p')} />
+          <label className="col-span-2 text-xs text-gray-400">Or upload 480p video to Cloudflare (max 200 MB)
+            <input className="input mt-1" type="file" accept="video/*" onChange={(e) => setVideo480File(e.target.files?.[0] || null)} />
+          </label>
+          <input className="input col-span-2" placeholder="1080p URL (optional legacy URL)" value={form.url_1080p || ''} onChange={set('url_1080p')} />
+          <label className="col-span-2 text-xs text-gray-400">Or upload 1080p video to Cloudflare (max 200 MB)
+            <input className="input mt-1" type="file" accept="video/*" onChange={(e) => setVideo1080File(e.target.files?.[0] || null)} />
+          </label>
           <input className="input col-span-2" placeholder="Download URL" value={form.download_url || ''} onChange={set('download_url')} />
         </>}
         <button disabled={busy} className="btn-red">{busy ? '…' : editId ? 'Update' : 'Create'}</button>
-        {editId && <button type="button" className="btn-ghost" onClick={() => { setEditId(null); setForm({ ...EMPTY }); setFile(null) }}>Cancel</button>}
+        {editId && <button type="button" className="btn-ghost" onClick={() => { setEditId(null); setForm({ ...EMPTY }); setFile(null); setVideo480File(null); setVideo1080File(null) }}>Cancel</button>}
       </form>
 
       <div className="space-y-2">
@@ -148,7 +197,7 @@ function ContentTab() {
               </div>
               <div className="text-sm space-x-2 shrink-0">
                 {m.content_type === 'SERIES' && <button className="text-gold" onClick={() => setOpen(open === m.id ? null : m.id)}>Eps</button>}
-                <button className="text-blue-400" onClick={() => { setEditId(m.id); setForm({ ...EMPTY, ...m }); setFile(null); setCoverMode('url'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</button>
+                <button className="text-blue-400" onClick={() => { setEditId(m.id); setForm({ ...EMPTY, ...m }); setFile(null); setVideo480File(null); setVideo1080File(null); setCoverMode('url'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</button>
                 <button className="text-red-400" onClick={() => del(m)}>Del</button>
               </div>
             </div>

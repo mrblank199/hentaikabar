@@ -4,6 +4,7 @@ Run with BOT_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_KEY and OWNER_IDS in .env.
 The service-role key must stay on the VPS and must never be committed.
 """
 import asyncio
+import aiohttp
 import html
 import logging
 import os
@@ -28,6 +29,8 @@ log = logging.getLogger("hentaikabar.bot")
 BOT_TOKEN = os.environ["BOT_TOKEN"]
 SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
 SUPABASE_SERVICE_KEY = os.environ["SUPABASE_SERVICE_KEY"]
+CLOUDFLARE_ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CLOUDFLARE_API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
 OWNER_IDS = {
     int(x) for x in os.getenv("OWNER_IDS", "").replace(" ", "").split(",")
     if x.isdigit()
@@ -50,6 +53,10 @@ GUIDE = (
     "<b>Publish a movie/series</b>\n"
     "Send a poster photo with caption:\n"
     "<code>Title | MOVIE or SERIES | Genre1, Genre2 | Description | 480p URL | 1080p URL | Download URL | Coin cost</code>\n\n"
+    "<b>Upload a Cloudflare video</b>\n"
+    "Send video captioned <code>MOVIE_UUID | 480</code> or <code>MOVIE_UUID | 1080</code>.\n"
+    "Episode: <code>SERIES_UUID | EP_NO | 480</code> or <code>... | 1080</code>.\n"
+    "Telegram Bot API download limit: 20 MB.\n\n"
     "<b>Add episode</b>\n"
     "<code>/addep SERIES_UUID | EP_NO | TITLE | 480P_URL | 1080P_URL | DOWNLOAD_URL | COINS</code>\n\n"
     "<b>Delete episode</b>\n<code>/delep SERIES_UUID EP_NO</code>"
@@ -63,6 +70,7 @@ COMMANDS = (
     "<b>Website</b>\n/setmarquee TEXT or off\n"
     "/setad TITLE | IMAGE_HTTPS_URL | DESTINATION_HTTPS_URL\n"
     "/setad off · /adstatus\n/settelegram CONTACT\n"
+    "Video: send MOVIE_UUID | 480/1080 or SERIES_UUID | EP_NO | 480/1080\n"
     "/setpay kpay|wave INFO\n/setvipprice 7|30 PRICE\n"
     "/setcoinprice 20|50|100 PRICE · /setcheckin COINS\n\n"
     "/stats · /requests · /done_req UUID"
@@ -266,6 +274,63 @@ async def publish_photo(m: Message):
     except Exception as e:
         log.exception("publish failed")
         await m.answer(f"❌ Publish failed: {esc(e)}", parse_mode="HTML")
+
+
+async def upload_stream_video(file_bytes: bytes, filename: str):
+    if not CLOUDFLARE_ACCOUNT_ID or not CLOUDFLARE_API_TOKEN:
+        raise RuntimeError("Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in bot .env first.")
+    api = f"https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/stream"
+    headers = {"Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}"}
+    async with aiohttp.ClientSession() as session:
+        async with session.post(api + "/direct_upload", headers=headers, json={
+            "maxDurationSeconds": 7200, "requireSignedURLs": True,
+            "allowedOrigins": ["hentaikabar.vercel.app"],
+        }) as response:
+            payload = await response.json()
+            if response.status >= 300 or not payload.get("success"):
+                raise RuntimeError("Cloudflare could not create upload URL.")
+        upload = payload["result"]
+        form = aiohttp.FormData()
+        form.add_field("file", file_bytes, filename=filename, content_type="video/mp4")
+        async with session.post(upload["uploadURL"], data=form) as response:
+            if response.status >= 300:
+                raise RuntimeError(f"Cloudflare video upload failed ({response.status}).")
+    return "cfstream:" + upload["uid"]
+
+
+@router.message(F.video)
+async def publish_cloudflare_video(m: Message):
+    parts = [x.strip() for x in (m.caption or "").split("|")]
+    if len(parts) not in (2, 3):
+        return await m.answer("Caption: MOVIE_UUID | 480/1080 or SERIES_UUID | EP_NO | 480/1080")
+    video = m.video
+    if video.file_size and video.file_size > 20 * 1024 * 1024:
+        return await m.answer("❌ Telegram Bot API download limit is 20 MB. Use Website Admin upload for this file.")
+    try:
+        if len(parts) == 2:
+            target_id, quality = parts
+            if quality not in ("480", "1080"): return await m.answer("Quality must be 480 or 1080.")
+            row = await db(lambda: sb.table("movies").select("id").eq("id", target_id).maybe_single().execute().data)
+            if not row: return await m.answer("❌ Movie/series not found.")
+            table, row_id = "movies", target_id
+        else:
+            series_id, episode_no, quality = parts
+            if not episode_no.isdigit() or quality not in ("480", "1080"):
+                return await m.answer("Episode format: SERIES_UUID | EP_NO | 480/1080")
+            row = await db(lambda: sb.table("episodes").select("id").eq("series_id", series_id)
+                           .eq("episode_number", int(episode_no)).maybe_single().execute().data)
+            if not row: return await m.answer("❌ Episode not found. Add the episode first with /addep.")
+            table, row_id = "episodes", row["id"]
+        status = await m.answer("⏳ Downloading from Telegram and uploading to Cloudflare…")
+        telegram_file = await m.bot.get_file(video.file_id)
+        downloaded = await m.bot.download_file(telegram_file.file_path)
+        stream_ref = await upload_stream_video(downloaded.getvalue(), video.file_name or "video.mp4")
+        column = "url_480p" if quality == "480" else "url_1080p"
+        await db(lambda: sb.table(table).update({column: stream_ref}).eq("id", row_id).execute())
+        await status.edit_text(f"✅ {quality}p Cloudflare video uploaded and linked.")
+    except Exception as e:
+        log.exception("Cloudflare Telegram upload failed")
+        await m.answer(f"❌ Upload failed: {esc(e)}", parse_mode="HTML")
 
 
 @router.message(Command("addep"))
