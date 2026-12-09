@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { parseGenres } from '../lib/utils'
-import MovieCard, { CardSkeleton } from '../components/MovieCard'\nimport BannerAd from '../components/BannerAd'
+import MovieCard, { CardSkeleton } from '../components/MovieCard'
+import BannerAd from '../components/BannerAd'
 
 export default function Browse() {
   const [params, setParams] = useSearchParams()
