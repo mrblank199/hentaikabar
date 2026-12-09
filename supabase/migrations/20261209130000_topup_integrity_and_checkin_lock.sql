@@ -44,7 +44,7 @@ begin
     from public.site_settings
    where key = 'checkin_coins';
 
-  if v_val is not null and v_val ~ '^[0-9]+ then
+  if v_val is not null and v_val ~ '^[0-9]+$' then
     v_reward := greatest(1, least(v_val::integer, 1000));
   end if;
 
