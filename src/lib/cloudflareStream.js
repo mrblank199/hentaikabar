@@ -11,7 +11,7 @@ export async function uploadCloudflareVideo(file) {
   if (error || !result?.upload_url || !result?.uid) throw new Error(result?.error || error?.message || 'Could not start Cloudflare upload.')
   const form = new FormData()
   form.append('file', file, file.name)
-  const response = await fetch(data.upload_url, { method: 'POST', body: form })
+  const response = await fetch(result.upload_url, { method: 'POST', body: form })
   if (!response.ok) throw new Error('Cloudflare upload failed (' + response.status + ').')
-  return 'cfstream:' + data.uid
+  return 'cfstream:' + result.uid
 }
