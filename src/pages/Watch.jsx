@@ -24,22 +24,44 @@ function toWorkerVideoUrl(value) {
   }
 }
 
-async function getSignedVideoUrl(fileKey) {
-  if (!fileKey) return ''
-  const videoUrl = new URL(fileKey, VIDEO_WORKER_URL)
-  const cleanKey = decodeURIComponent(videoUrl.pathname.split('/video/')[1] || '')
-  if (!cleanKey) throw new Error('Invalid Worker video URL')
+function getWorkerObjectKey(value) {
+  if (!value) return null
+  try {
+    const url = new URL(value, VIDEO_WORKER_URL)
+    if (url.hostname.toLowerCase() !== 'hkmm-api.pages.dev') return null
+    const match = url.pathname.match(/^\\/(?:video|download)\\/(.+)$/i)
+    if (!match) return null
+    const key = decodeURIComponent(match[1])
+    return key && !key.split('/').some((part) => !part || part === '.' || part === '..') ? key : null
+  } catch {
+    return null
+  }
+}
 
-  const response = await fetch(VIDEO_WORKER_URL + '/sign-playback', {
+async function requestSignedWorkerUrl(endpoint, key, accessToken) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+
+  const response = await fetch(VIDEO_WORKER_URL + endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ key: cleanKey }),
+    headers,
+    body: JSON.stringify({ key }),
   })
-  const data = await response.json()
+  const data = await response.json().catch(() => ({}))
   if (!response.ok || !data?.signedUrl) {
-    throw new Error(data?.error || 'Could not create a signed playback URL.')
+    const messages = {
+      401: 'Please sign in again to download this video.',
+      403: 'You do not have permission to download this video. Unlock it or check your VIP status.',
+      404: 'The requested video file was not found.',
+    }
+    throw new Error(messages[response.status] || data?.error || 'Could not create a signed URL.')
   }
   return data.signedUrl
+}
+
+async function getSignedVideoUrl(fileKey) {
+  if (!fileKey) return ''
+  return requestSignedWorkerUrl('/sign-playback', fileKey)
 }
 
 function splitVocabularyExample(value) {
@@ -147,9 +169,9 @@ export default function Watch() {
     if (!source.startsWith('cfstream:')) {
       const loadSignedPlayback = async () => {
         try {
-          const url = new URL(source)
-          if (url.hostname === 'hkmm-api.pages.dev' && url.pathname.startsWith('/video/')) {
-            const signedUrl = await getSignedVideoUrl(source)
+          const workerKey = getWorkerObjectKey(source)
+          if (workerKey) {
+            const signedUrl = await getSignedVideoUrl(workerKey)
             if (active) setUrl480(signedUrl)
           } else if (active) {
             setUrl480(source)
@@ -294,33 +316,21 @@ export default function Watch() {
         return
       }
 
-      const workerVideoUrl = toWorkerVideoUrl(access.download_url)
-      const workerUrl = new URL(workerVideoUrl)
-      const videoPath = workerUrl.pathname.split('/video/')[1]
-      if (!videoPath) throw new Error('Invalid Worker video URL')
-      const key = decodeURIComponent(videoPath)
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session?.access_token) throw new Error('Please sign in again to download this video.')
+      const workerDownloadUrl = toWorkerVideoUrl(access.download_url)
+      const workerKey = getWorkerObjectKey(workerDownloadUrl)
+      let finalDownloadUrl = workerDownloadUrl
 
-      const signedResponse = await fetch(VIDEO_WORKER_URL + '/sign-download', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token}`,
-          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
-        },
-        body: JSON.stringify({ key }),
-      })
-      const signedData = await signedResponse.json()
-      if (!signedResponse.ok || !signedData?.signedUrl) {
-        throw new Error(signedData?.error || 'Could not create a signed download URL.')
+      if (workerKey) {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session?.access_token) throw new Error('Please sign in again to download this video.')
+        finalDownloadUrl = await requestSignedWorkerUrl('/sign-download', workerKey, session.access_token)
       }
 
       if (downloadTab) {
         downloadTab.opener = null
-        downloadTab.location.href = signedData.signedUrl
+        downloadTab.location.href = finalDownloadUrl
       } else {
-        window.location.href = signedData.signedUrl
+        window.location.href = finalDownloadUrl
       }
     } catch (downloadError) {
       downloadTab?.close()
