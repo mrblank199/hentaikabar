@@ -8,13 +8,13 @@ import BannerAd from '../components/BannerAd'
 import Modal from '../components/Modal'
 import { useLanguage } from '../context/AppContext'
 
-const VIDEO_WORKER_URL = 'https://hkmm-api.nyangyi199200.workers.dev'
+const VIDEO_WORKER_URL = 'https://hkmm-api.pages.dev'
 
 function toWorkerVideoUrl(value) {
   if (!value) return value
   try {
     const url = new URL(value)
-    if (url.hostname.endsWith('.r2.dev')) {
+    if (url.hostname.endsWith('.r2.dev') || (url.hostname.endsWith('.workers.dev') && url.pathname.startsWith('/video/'))) {
       const filename = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() || '')
       return filename ? VIDEO_WORKER_URL + '/video/' + encodeURIComponent(filename) : value
     }
