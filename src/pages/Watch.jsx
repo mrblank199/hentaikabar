@@ -11,8 +11,8 @@ import { useLanguage } from '../context/AppContext'
 function splitVocabularyExample(value) {
   const text = String(value || '').trim()
   const japanese = text.match(/[\u3040-\u30ff\u3400-\u9fff\u3000-\u303fー。、！？「」『』]+/u)?.[0] || ''
-  const romaji = text.match(/[A-Za-z][A-Za-z\\s'’-]*[A-Za-z.!?]?/u)?.[0]?.trim() || ''
-  const myanmar = text.match(/[\u1000-\u109f\uaa60-\uaa7f\ua9e0-\ua9ff][\u1000-\u109f\uaa60-\uaa7f\ua9e0-\ua9ff\\s၊။၊!?]*/u)?.[0]?.trim() || ''
+  const romaji = text.match(/[A-Za-z][A-Za-z\s'’-]*[A-Za-z.!?]?/u)?.[0]?.trim() || ''
+  const myanmar = text.match(/[\u1000-\u109f\uaa60-\uaa7f\ua9e0-\ua9ff][\u1000-\u109f\uaa60-\uaa7f\ua9e0-\ua9ff\s၊။၊!?]*/u)?.[0]?.trim() || ''
   return japanese || romaji || myanmar ? { japanese, romaji, myanmar } : { raw: text }
 }
 
