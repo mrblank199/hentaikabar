@@ -267,8 +267,10 @@ export default function Watch() {
   const coinCost = Math.max(0, Number(target?.coin_cost) || 0)
 
   return (
-    <main className="max-w-5xl mx-auto px-3 py-3 space-y-4">
-      <VideoPlayer key={(target?.id || '') + '-' + quality} src={src} movieId={movie.id} epId={isSeries ? target?.id : null} startTime={startRef.current} />
+    <main className="w-full min-w-0 max-w-5xl mx-auto px-3 py-3 space-y-4 overflow-x-clip">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl">
+        <VideoPlayer key={(target?.id || '') + '-' + quality} src={src} movieId={movie.id} epId={isSeries ? target?.id : null} startTime={startRef.current} />
+      </div>
 
       <div className="flex gap-2 flex-wrap">
         <button onClick={() => selectQuality('480')} className={'pill !px-4 !py-1.5 ' + (quality === '480' ? 'bg-pink' : 'bg-white/10')}>{t('480p Free')}</button>
