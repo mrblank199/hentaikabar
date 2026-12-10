@@ -8,6 +8,14 @@ import BannerAd from '../components/BannerAd'
 import Modal from '../components/Modal'
 import { useLanguage } from '../context/AppContext'
 
+function splitVocabularyExample(value) {
+  const text = String(value || '').trim()
+  const japanese = text.match(/[\\u3040-\\u30ff\\u3400-\\u9fff\\u3000-\\u303fー。、！？「」『』]+/u)?.[0] || ''
+  const romaji = text.match(/[A-Za-z][A-Za-z\\s'’-]*[A-Za-z.!?]?/u)?.[0]?.trim() || ''
+  const myanmar = text.match(/[\\u1000-\\u109f\\uaa60-\\uaa7f\\ua9e0-\\ua9ff][\\u1000-\\u109f\\uaa60-\\uaa7f\\ua9e0-\\ua9ff\\s၊။၊!?]*/u)?.[0]?.trim() || ''
+  return japanese || romaji || myanmar ? { japanese, romaji, myanmar } : { raw: text }
+}
+
 export default function Watch() {
   const { t } = useLanguage()
   const { id } = useParams()
@@ -306,7 +314,7 @@ export default function Watch() {
             <summary className="cursor-pointer list-none flex items-center justify-between gap-2"><span className="font-semibold text-lg text-pink-400">{word.japanese}</span>{word.reading && <span className="text-xs text-sky-300">{word.reading}</span>}</summary>
             {word.romaji && <p className="text-xs text-amber-300 mt-2">{word.romaji}</p>}
             <p className="text-sm mt-1 text-white">{word.meaning_my}</p>
-            {word.example && <p className="text-xs text-emerald-300 mt-2 border-t border-white/10 pt-2">{word.example}</p>}
+            {word.example && <div className="mt-2 border-t border-white/10 pt-2 space-y-1.5 text-xs"><p className="font-semibold text-emerald-300">ဥပမာဝါကျ</p>{(() => { const example = splitVocabularyExample(word.example); return example.raw ? <p className="text-emerald-300 whitespace-pre-line">{example.raw}</p> : <div className="space-y-1.5">{example.japanese && <p className="text-emerald-300 break-words">{example.japanese}</p>}{example.romaji && <p className="text-amber-300 break-words">{example.romaji}</p>}{example.myanmar && <p className="text-white break-words">{example.myanmar}</p>}</div> })()}</div>}
           </details>)}</div>
         </section>}
         <div className="flex gap-2 flex-wrap">
