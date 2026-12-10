@@ -251,9 +251,9 @@ function ContentTab() {
                 <p className="font-medium truncate">{m.title}</p>
                 <p className="text-xs text-gray-400">{m.content_type} • 👁️ {m.views} • <span className="select-all">{m.id}</span></p>
               </div>
-              <div className="text-sm space-x-2 shrink-0">
-                {m.content_type === 'SERIES' && <button className="text-gold" onClick={() => setOpen(open === m.id ? null : m.id)}>Eps</button>}
-                <button className="text-emerald-400" onClick={() => setVocabularyOpen(vocabularyOpen === m.id ? null : m.id)}>🇯🇵 Words</button>
+              <div className="flex flex-wrap items-center justify-end gap-3 text-sm shrink-0">
+                {String(m.content_type || '').trim().toUpperCase() === 'SERIES' && <button type="button" className="text-gold whitespace-nowrap" onClick={() => setOpen(open === m.id ? null : m.id)}>{open === m.id ? 'Close Eps' : '＋ Add / View EP'}</button>}
+                <button className="text-emerald-400 whitespace-nowrap" onClick={() => setVocabularyOpen(vocabularyOpen === m.id ? null : m.id)}>🇯🇵 Words</button>
                 <button className="text-blue-400" onClick={() => { setEditId(m.id); setForm({ ...EMPTY, ...m }); setFile(null); setVideo480File(null); setVideo1080File(null); setCoverMode('url'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</button>
                 <button className="text-red-400" onClick={() => del(m)}>Del</button>
               </div>
