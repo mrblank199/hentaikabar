@@ -17,6 +17,7 @@ export default function Watch() {
   const { ids, toggle } = useWatchlist()
   const [movie, setMovie] = useState(null)
   const [episodes, setEpisodes] = useState([])
+  const [vocabulary, setVocabulary] = useState([])
   const [epId, setEpId] = useState(params.get('ep'))
   const [quality, setQuality] = useState('480')
   const [url480, setUrl480] = useState(null)
@@ -30,7 +31,7 @@ export default function Watch() {
 
   useEffect(() => {
     let active = true
-    setMovie(null); setMissing(false); setQuality('480'); setUrl480(null); setUrl1080(null)
+    setMovie(null); setMissing(false); setQuality('480'); setUrl480(null); setUrl1080(null); setVocabulary([])
     const load = async () => {
       const { data, error } = await supabase.from('public_movies').select('*').eq('id', id).maybeSingle()
       if (!active) return
@@ -41,6 +42,10 @@ export default function Watch() {
       }
       if (!data) return setMissing(true)
       setMovie(data)
+      const { data: words, error: wordsError } = await supabase.from('movie_vocabulary').select('id, japanese, reading, romaji, meaning_my, example').eq('movie_id', id).order('sort_order').order('created_at')
+      if (!active) return
+      if (wordsError) console.error('Failed to load Japanese vocabulary:', wordsError)
+      setVocabulary(words || [])
       document.title = data.title + ' – Hentai Kabar'
       if (data.content_type === 'SERIES') {
         const { data: eps, error: episodeError } = await supabase.from('public_episodes').select('*').eq('series_id', id).order('episode_number')
@@ -295,6 +300,15 @@ export default function Watch() {
           {parseGenres(movie.genre).map((g) => <Link key={g} to={'/browse?genre=' + encodeURIComponent(g)} className="pill bg-white/10 hover:bg-pink/20 hover:text-pink transition">{g}</Link>)}
         </div>
         <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-line">{movie.description}</p>
+        {vocabulary.length > 0 && <section className="rounded-xl border border-pink/20 bg-pink/5 p-3 space-y-3">
+          <div className="flex items-center justify-between"><h2 className="font-semibold">🇯🇵 Learn Japanese</h2><span className="text-xs text-gray-400">{vocabulary.length} words</span></div>
+          <div className="space-y-2">{vocabulary.map((word) => <details key={word.id} className="rounded-lg bg-black/20 p-3">
+            <summary className="cursor-pointer list-none flex items-center justify-between gap-2"><span className="font-semibold text-lg">{word.japanese}</span><span className="text-xs text-gray-400">{word.reading || word.romaji}</span></summary>
+            {word.romaji && <p className="text-xs text-gray-400 mt-2">{word.romaji}</p>}
+            <p className="text-sm mt-1">{word.meaning_my}</p>
+            {word.example && <p className="text-xs text-gray-400 mt-2 border-t border-white/10 pt-2">{word.example}</p>}
+          </details>)}</div>
+        </section>}
         <div className="flex gap-2 flex-wrap">
           <button onClick={() => toggle(movie.id)} className="btn-ghost">{ids.has(movie.id) ? '❤️ ' + t('Saved') : '🤍 ' + t('Save to Watchlist')}</button>
           {target?.has_download && (
