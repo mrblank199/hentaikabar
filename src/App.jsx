@@ -12,6 +12,7 @@ import Home from './pages/Home'
 import Browse from './pages/Browse'
 import Genres from './pages/Genres'
 import { useAuth } from './context/AppContext'
+import WatchErrorBoundary from './components/WatchErrorBoundary'
 
 const Watch = lazy(() => import('./pages/Watch'))
 const Watchlist = lazy(() => import('./pages/Watchlist'))
@@ -33,7 +34,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/browse" element={<Browse />} />
         <Route path="/genres" element={<Genres />} />
-        <Route path="/watch/:id" element={<Watch />} />
+        <Route path="/watch/:id" element={<WatchErrorBoundary><Watch /></WatchErrorBoundary>} />
         <Route path="/watchlist" element={<Watchlist />} />
         <Route path="/request" element={<RequestPage />} />
         <Route path="/terms" element={<LegalPage type="terms" />} />

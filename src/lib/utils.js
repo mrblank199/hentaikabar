@@ -11,8 +11,10 @@ export const fmtDate = (d) => new Date(d).toISOString().slice(0, 10)
 export const todayYangon = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Yangon' }).format(new Date())
 
-export const parseGenres = (g) =>
-  (g || '').split(',').map((s) => s.trim()).filter(Boolean)
+export const parseGenres = (g) => {
+  const values = Array.isArray(g) ? g : typeof g === 'string' ? g.split(',') : []
+  return values.map((value) => String(value ?? '').trim()).filter(Boolean)
+}
 
 export const rpcMessage = (err) => (err?.message || 'Something went wrong').replace(/^.*?:\s*/, (m) => m)
 
@@ -28,7 +30,9 @@ export const saveProgress = (movieId, data) => {
 }
 
 export const videoKind = (url = '') => {
-  const u = url.split('?')[0].toLowerCase()
+  // Player sources are null while movie/episode data is loading.
+  // Treat missing or malformed values as an empty source instead of crashing React.
+  const u = (typeof url === 'string' ? url : '').split('?')[0].toLowerCase()
   if (u.endsWith('.m3u8')) return 'hls'
   if (/\.(mp4|webm|mkv|mov)$/.test(u)) return 'video'
   return 'iframe'
