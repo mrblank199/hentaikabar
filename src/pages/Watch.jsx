@@ -24,6 +24,24 @@ function toWorkerVideoUrl(value) {
   }
 }
 
+async function getSignedVideoUrl(fileKey) {
+  if (!fileKey) return ''
+  const videoUrl = new URL(fileKey, VIDEO_WORKER_URL)
+  const cleanKey = decodeURIComponent(videoUrl.pathname.split('/video/')[1] || '')
+  if (!cleanKey) throw new Error('Invalid Worker video URL')
+
+  const response = await fetch(VIDEO_WORKER_URL + '/sign-playback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: cleanKey }),
+  })
+  const data = await response.json()
+  if (!response.ok || !data?.signedUrl) {
+    throw new Error(data?.error || 'Could not create a signed playback URL.')
+  }
+  return data.signedUrl
+}
+
 function splitVocabularyExample(value) {
   const text = String(value || '').trim()
   const japanese = text.match(/[\u3040-\u30ff\u3400-\u9fff\u3000-\u303fー。、！？「」『』]+/u)?.[0] || ''
@@ -124,8 +142,27 @@ export default function Watch() {
     let active = true
     const source = toWorkerVideoUrl(target?.url_480p)
     if (!source) { setUrl480(null); return }
-    if (!source.startsWith('cfstream:')) { setUrl480(source); return }
     setUrl480(null)
+
+    if (!source.startsWith('cfstream:')) {
+      const loadSignedPlayback = async () => {
+        try {
+          const url = new URL(source)
+          if (url.hostname === 'hkmm-api.pages.dev' && url.pathname.startsWith('/video/')) {
+            const signedUrl = await getSignedVideoUrl(source)
+            if (active) setUrl480(signedUrl)
+          } else if (active) {
+            setUrl480(source)
+          }
+        } catch (playbackError) {
+          console.error('480p signed playback URL failed:', playbackError)
+          if (active) setUrl480(null)
+        }
+      }
+      loadSignedPlayback()
+      return () => { active = false }
+    }
+
     const loadPlayback = async () => {
       for (let attempt = 0; attempt < 40; attempt += 1) {
         const { data, error } = await supabase.functions.invoke('streaming', {
