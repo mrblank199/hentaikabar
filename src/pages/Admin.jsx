@@ -88,6 +88,55 @@ function Episodes({ series }) {
   )
 }
 
+
+function VocabularyManager({ movie }) {
+  const toast = useToast()
+  const [words, setWords] = useState([])
+  const [form, setForm] = useState({ japanese: '', reading: '', romaji: '', meaning_my: '', example: '' })
+  const [editId, setEditId] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('movie_vocabulary').select('*').eq('movie_id', movie.id).order('sort_order').order('created_at')
+    if (error) return toast.error(error.message)
+    setWords(data || [])
+  }, [movie.id])
+  useEffect(() => { load() }, [load])
+  const save = async (e) => {
+    e.preventDefault()
+    if (!form.japanese.trim() || !form.meaning_my.trim()) return toast.error('Japanese word and Myanmar meaning are required.')
+    setBusy(true)
+    const payload = { movie_id: movie.id, japanese: form.japanese.trim(), reading: form.reading.trim(), romaji: form.romaji.trim(), meaning_my: form.meaning_my.trim(), example: form.example.trim(), sort_order: editId ? (words.find((x) => x.id === editId)?.sort_order || 0) : words.length }
+    const result = editId ? await supabase.from('movie_vocabulary').update(payload).eq('id', editId) : await supabase.from('movie_vocabulary').insert(payload)
+    setBusy(false)
+    if (result.error) return toast.error(result.error.message)
+    toast.success(editId ? 'Vocabulary updated' : 'Vocabulary added')
+    setEditId(null); setForm({ japanese: '', reading: '', romaji: '', meaning_my: '', example: '' }); load()
+  }
+  const remove = async (word) => {
+    if (!confirm('Delete this vocabulary word?')) return
+    const { error } = await supabase.from('movie_vocabulary').delete().eq('id', word.id)
+    if (error) toast.error(error.message); else load()
+  }
+  return <div className="mt-3 border-t border-white/10 pt-3 space-y-3">
+    <div className="flex justify-between"><p className="font-semibold text-sm">🇯🇵 Japanese Vocabulary · {movie.title}</p><span className="text-xs text-gray-400">{words.length} words</span></div>
+    {words.map((word) => <div key={word.id} className="bg-bg rounded p-2 text-sm flex gap-2">
+      <div className="flex-1 min-w-0"><p className="font-semibold">{word.japanese} <span className="text-xs text-gray-400">{word.reading}</span></p><p className="text-xs text-gray-400">{word.romaji}</p><p>{word.meaning_my}</p>{word.example && <p className="text-xs text-gray-400">{word.example}</p>}</div>
+      <button type="button" className="text-blue-400" onClick={() => { setEditId(word.id); setForm({ japanese: word.japanese || '', reading: word.reading || '', romaji: word.romaji || '', meaning_my: word.meaning_my || '', example: word.example || '' }) }}>Edit</button>
+      <button type="button" className="text-red-400" onClick={() => remove(word)}>Del</button>
+    </div>)}
+    {!words.length && <p className="text-xs text-gray-500">ဒီကားအတွက် စကားလုံး မထည့်ရသေးပါ။</p>}
+    <form onSubmit={save} className="grid grid-cols-2 gap-2">
+      <input className="input" required placeholder="Japanese (例: ありがとう)" value={form.japanese} onChange={(e) => setForm({ ...form, japanese: e.target.value })} />
+      <input className="input" placeholder="Hiragana / Reading" value={form.reading} onChange={(e) => setForm({ ...form, reading: e.target.value })} />
+      <input className="input col-span-2" placeholder="Romaji" value={form.romaji} onChange={(e) => setForm({ ...form, romaji: e.target.value })} />
+      <input className="input col-span-2" required placeholder="မြန်မာအဓိပ္ပာယ်" value={form.meaning_my} onChange={(e) => setForm({ ...form, meaning_my: e.target.value })} />
+      <textarea className="input col-span-2" rows={2} placeholder="ဥပမာဝါကျ (optional)" value={form.example} onChange={(e) => setForm({ ...form, example: e.target.value })} />
+      <button disabled={busy} className="btn-red col-span-2">{busy ? 'Saving…' : editId ? 'Update Word' : 'Add Word'}</button>
+      {editId && <button type="button" className="btn-ghost col-span-2" onClick={() => { setEditId(null); setForm({ japanese: '', reading: '', romaji: '', meaning_my: '', example: '' }) }}>Cancel Edit</button>}
+    </form>
+  </div>
+}
+
 /* ---------------- Content manager ---------------- */
 function ContentTab() {
   const toast = useToast()
@@ -100,6 +149,7 @@ function ContentTab() {
   const [video1080File, setVideo1080File] = useState(null)
   const [preview, setPreview] = useState('')
   const [open, setOpen] = useState(null)
+  const [vocabularyOpen, setVocabularyOpen] = useState(null)
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
@@ -203,11 +253,13 @@ function ContentTab() {
               </div>
               <div className="text-sm space-x-2 shrink-0">
                 {m.content_type === 'SERIES' && <button className="text-gold" onClick={() => setOpen(open === m.id ? null : m.id)}>Eps</button>}
+                <button className="text-emerald-400" onClick={() => setVocabularyOpen(vocabularyOpen === m.id ? null : m.id)}>🇯🇵 Words</button>
                 <button className="text-blue-400" onClick={() => { setEditId(m.id); setForm({ ...EMPTY, ...m }); setFile(null); setVideo480File(null); setVideo1080File(null); setCoverMode('url'); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</button>
                 <button className="text-red-400" onClick={() => del(m)}>Del</button>
               </div>
             </div>
             {open === m.id && <Episodes series={m} />}
+            {vocabularyOpen === m.id && <VocabularyManager movie={m} />}
           </div>
         ))}
       </div>
