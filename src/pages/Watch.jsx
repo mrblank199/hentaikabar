@@ -303,10 +303,10 @@ export default function Watch() {
         {vocabulary.length > 0 && <section className="rounded-xl border border-pink/20 bg-pink/5 p-3 space-y-3">
           <div className="flex items-center justify-between"><h2 className="font-semibold">🇯🇵 Learn Japanese</h2><span className="text-xs text-gray-400">{vocabulary.length} words</span></div>
           <div className="space-y-2">{vocabulary.map((word) => <details key={word.id} className="rounded-lg bg-black/20 p-3">
-            <summary className="cursor-pointer list-none flex items-center justify-between gap-2"><span className="font-semibold text-lg">{word.japanese}</span><span className="text-xs text-gray-400">{word.reading || word.romaji}</span></summary>
-            {word.romaji && <p className="text-xs text-gray-400 mt-2">{word.romaji}</p>}
-            <p className="text-sm mt-1">{word.meaning_my}</p>
-            {word.example && <p className="text-xs text-gray-400 mt-2 border-t border-white/10 pt-2">{word.example}</p>}
+            <summary className="cursor-pointer list-none flex items-center justify-between gap-2"><span className="font-semibold text-lg text-pink-400">{word.japanese}</span>{word.reading && <span className="text-xs text-sky-300">{word.reading}</span>}</summary>
+            {word.romaji && <p className="text-xs text-amber-300 mt-2">{word.romaji}</p>}
+            <p className="text-sm mt-1 text-white">{word.meaning_my}</p>
+            {word.example && <p className="text-xs text-emerald-300 mt-2 border-t border-white/10 pt-2">{word.example}</p>}
           </details>)}</div>
         </section>}
         <div className="flex gap-2 flex-wrap">
