@@ -379,7 +379,7 @@ function SettingsTab() {
 export default function Admin() {
   const [tab, setTab] = useState(0)
   return (
-    <main className="max-w-4xl mx-auto px-3 py-4 space-y-4">
+    <main className="admin-page w-full min-w-0 max-w-4xl mx-auto px-3 py-4 space-y-4">
       <h1 className="text-xl font-bold">🛠️ Admin Dashboard</h1>
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
         {TABS.map((t, i) => (
