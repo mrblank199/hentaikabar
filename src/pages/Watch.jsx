@@ -8,6 +8,22 @@ import BannerAd from '../components/BannerAd'
 import Modal from '../components/Modal'
 import { useLanguage } from '../context/AppContext'
 
+const VIDEO_WORKER_URL = 'https://hkmm-api.nyangyi199200.workers.dev'
+
+function toWorkerVideoUrl(value) {
+  if (!value) return value
+  try {
+    const url = new URL(value)
+    if (url.hostname.endsWith('.r2.dev')) {
+      const filename = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() || '')
+      return filename ? VIDEO_WORKER_URL + '/video/' + encodeURIComponent(filename) : value
+    }
+    return value
+  } catch {
+    return value
+  }
+}
+
 function splitVocabularyExample(value) {
   const text = String(value || '').trim()
   const japanese = text.match(/[\u3040-\u30ff\u3400-\u9fff\u3000-\u303fー。、！？「」『』]+/u)?.[0] || ''
@@ -106,7 +122,7 @@ export default function Watch() {
 
   useEffect(() => {
     let active = true
-    const source = target?.url_480p
+    const source = toWorkerVideoUrl(target?.url_480p)
     if (!source) { setUrl480(null); return }
     if (!source.startsWith('cfstream:')) { setUrl480(source); return }
     setUrl480(null)
@@ -198,7 +214,7 @@ export default function Watch() {
     try {
       const access = await unlock1080()
       if (!access?.stream_url) return
-      setUrl1080(access.stream_url)
+      setUrl1080(toWorkerVideoUrl(access.stream_url))
       setQuality('1080')
     } finally {
       setUnlocking(false)
@@ -240,12 +256,39 @@ export default function Watch() {
         toast.info('1080p download is not available for this title yet.')
         return
       }
+
+      const workerVideoUrl = toWorkerVideoUrl(access.download_url)
+      const workerUrl = new URL(workerVideoUrl)
+      const videoPath = workerUrl.pathname.split('/video/')[1]
+      if (!videoPath) throw new Error('Invalid Worker video URL')
+      const key = decodeURIComponent(videoPath)
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) throw new Error('Please sign in again to download this video.')
+
+      const signedResponse = await fetch(VIDEO_WORKER_URL + '/sign-download', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token}`,
+          'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({ key }),
+      })
+      const signedData = await signedResponse.json()
+      if (!signedResponse.ok || !signedData?.signedUrl) {
+        throw new Error(signedData?.error || 'Could not create a signed download URL.')
+      }
+
       if (downloadTab) {
         downloadTab.opener = null
-        downloadTab.location.href = access.download_url
+        downloadTab.location.href = signedData.signedUrl
       } else {
-        window.location.href = access.download_url
+        window.location.href = signedData.signedUrl
       }
+    } catch (downloadError) {
+      downloadTab?.close()
+      console.error('Signed download failed:', downloadError)
+      toast.error(downloadError?.message || 'Could not start the download. Please try again.')
     } finally {
       setUnlocking(false)
     }
@@ -268,7 +311,7 @@ export default function Watch() {
 
   return (
     <main className="w-full min-w-0 max-w-5xl mx-auto px-3 py-3 space-y-4 overflow-x-clip">
-      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl">
+      <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl" onContextMenu={(e) => e.preventDefault()}>
         <VideoPlayer key={(target?.id || '') + '-' + quality} src={src} movieId={movie.id} epId={isSeries ? target?.id : null} startTime={startRef.current} />
       </div>
 
