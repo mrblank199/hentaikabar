@@ -29,7 +29,7 @@ function getWorkerObjectKey(value) {
   try {
     const url = new URL(value, VIDEO_WORKER_URL)
     if (url.hostname.toLowerCase() !== 'hkmm-api.pages.dev') return null
-    const match = url.pathname.match(/^\\/(?:video|download)\\/(.+)$/i)
+    const match = url.pathname.match(/^\/(?:video|download)\/(.+)$/i)
     if (!match) return null
     const key = decodeURIComponent(match[1])
     return key && !key.split('/').some((part) => !part || part === '.' || part === '..') ? key : null
