@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import RequestPage from './pages/RequestPage'
 import LegalPage from './pages/LegalPage'
 import { Routes, Route, Navigate } from 'react-router-dom'
@@ -27,6 +27,35 @@ function AdminRoute({ children }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    const preventContextMenu = (event) => {
+      event.preventDefault()
+    }
+
+    const preventDevToolsShortcuts = (event) => {
+      const key = event.key.toLowerCase()
+      const isF12 = key === 'f12'
+      const isCtrlShiftShortcut =
+        event.ctrlKey && event.shiftKey && ['i', 'j', 'c'].includes(key)
+      const isMacOptionShortcut =
+        event.metaKey && event.altKey && ['i', 'j', 'c', 'u'].includes(key)
+      const isCtrlU = event.ctrlKey && key === 'u'
+
+      if (isF12 || isCtrlShiftShortcut || isMacOptionShortcut || isCtrlU) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
+
+    document.addEventListener('contextmenu', preventContextMenu)
+    document.addEventListener('keydown', preventDevToolsShortcuts)
+
+    return () => {
+      document.removeEventListener('contextmenu', preventContextMenu)
+      document.removeEventListener('keydown', preventDevToolsShortcuts)
+    }
+  }, [])
+
   return <div className="min-h-screen bg-bg pb-24 md:pb-8">
     <Navbar /><Marquee />
     <Suspense fallback={<div className="p-10 text-center text-gray-400">Loading…</div>}>
