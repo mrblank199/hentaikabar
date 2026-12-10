@@ -790,3 +790,105 @@ main.max-w-4xl button, main.max-w-4xl .pill { flex-shrink: 0; }
 @media (max-width: 360px) {
   .continue-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Cross-device responsive safeguards: mobile, tablet, laptop and desktop. */
+html, body, #root {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+body {
+  overflow-x: clip;
+}
+#root, #root > *, main, main > *, .premium-page, .home-shell {
+  min-width: 0;
+}
+main, .premium-page, .home-shell {
+  width: 100%;
+  max-width: 100%;
+}
+img, video, iframe, canvas, svg {
+  max-width: 100%;
+}
+input, textarea, select, button {
+  max-width: 100%;
+}
+p, h1, h2, h3, h4, label, a, span {
+  overflow-wrap: break-word;
+}
+table {
+  max-width: 100%;
+}
+pre, code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Tablet: keep the header in one balanced row while desktop nav is hidden. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .site-header-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "brand search account";
+    column-gap: 12px;
+    align-items: center;
+  }
+  .site-desktop-nav {
+    display: none;
+  }
+  .site-search {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .site-account {
+    min-width: 0;
+    max-width: 100%;
+    gap: 5px;
+  }
+}
+
+/* Narrow phones: prevent forms and action rows from squeezing or overflowing. */
+@media (max-width: 480px) {
+  .admin-page form.grid.grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-page form.grid.grid-cols-2 > .col-span-2 {
+    grid-column: 1 / -1;
+  }
+  .admin-page .flex.items-center.justify-between {
+    flex-wrap: wrap;
+  }
+  .admin-page .flex.items-center.gap-3 {
+    flex-wrap: wrap;
+  }
+  .page-intro-panel {
+    align-items: flex-start;
+  }
+  .payment-copy-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+/* Very small screens and narrow split-screen windows. */
+@media (max-width: 360px) {
+  .site-header-inner {
+    column-gap: 4px;
+  }
+  .site-account {
+    gap: 3px;
+  }
+  .header-action {
+    padding-inline: 6px;
+    font-size: 8px;
+  }
+  .home-hero {
+    border-radius: 18px;
+  }
+  .request-form-panel, .request-list-section {
+    padding: 14px;
+  }
+}
+
