@@ -60,18 +60,14 @@ export default function VideoPlayer({ src, movieId, epId, startTime = 0 }) {
     return <div className="aspect-video bg-black rounded-xl overflow-hidden"><iframe src={src} title="player" className="h-full w-full" allowFullScreen allow="autoplay; fullscreen; picture-in-picture" referrerPolicy="no-referrer" /></div>
   }
   return (
-    <div className="relative aspect-video bg-black rounded-xl overflow-hidden group">
-      <video ref={ref} controls playsInline className="h-full w-full" controlsList="nodownload" onTouchStart={(e) => {
+    <div className="relative aspect-video bg-black rounded-xl overflow-hidden group" onContextMenu={(e) => e.preventDefault()}>
+      <video ref={ref} controls playsInline className="h-full w-full" controlsList="nodownload noremoteplayback" disablePictureInPicture onContextMenu={(e) => e.preventDefault()} onTouchStart={(e) => {
         const rect = e.currentTarget.getBoundingClientRect()
         handleTouch(e.touches[0].clientX < rect.left + rect.width / 2 ? 'left' : 'right')
       }} />
       <div className="absolute top-2 right-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition">
         <button onClick={() => setSpeed(s => s >= 2 ? 0.5 : Math.round((s + 0.25) * 100) / 100)} className="rounded-lg bg-black/75 border border-white/15 px-2.5 py-1.5 text-xs font-semibold" aria-label="Change playback speed">{speed}×</button>
         <button onClick={toggleFullscreen} className="rounded-lg bg-black/75 border border-white/15 px-2.5 py-1.5 text-xs font-semibold" aria-label="Toggle fullscreen">⛶</button>
-      </div>
-      <div className="absolute bottom-12 left-2 flex gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition">
-        <button onClick={() => seek(-10)} className="rounded-lg bg-black/75 border border-white/15 px-2 py-1 text-xs">↶ 10s</button>
-        <button onClick={() => seek(10)} className="rounded-lg bg-black/75 border border-white/15 px-2 py-1 text-xs">10s ↷</button>
       </div>
     </div>
   )
