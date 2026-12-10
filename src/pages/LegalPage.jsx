@@ -97,7 +97,8 @@ export default function LegalPage({ type }) {
       </article>
       <footer className="mt-6 rounded-2xl border border-pink/20 bg-pink/5 p-5 text-xs leading-6 text-gray-300">
         <p className="font-bold text-white">{language === 'mm' ? 'ဆက်သွယ်ရန်' : 'Contact'}</p>
-        <p className="mt-1">Telegram: @cherrymika8 · Email: hentaikabar@gmail.com</p>
+        <p className="mt-1">Telegram: @cherrymika8</p>
+        <p className="mt-1">Email: hentaikabar@gmail.com</p>
         <p className="mt-3"><Link to="/terms" className="text-pink-300 underline">{language === 'mm' ? 'အသုံးပြုမှု စည်းမျဉ်းများ' : 'Terms of Service'}</Link> · <Link to="/privacy" className="text-pink-300 underline">{language === 'mm' ? 'ကိုယ်ရေးအချက်အလက် မူဝါဒ' : 'Privacy Policy'}</Link></p>
         <p className="mt-3 text-[10px] text-gray-500">{language === 'mm' ? 'ဤစာမျက်နှာများသည် Website မူဝါဒ မူကြမ်းဖြစ်သည်။ အမှန်တကယ် လုပ်ငန်းဆောင်ရွက်ပုံနှင့် သက်ဆိုင်ရာဥပဒေများအလိုက် မထုတ်ပြန်မီ စစ်ဆေးအတည်ပြုပါ။' : 'These pages are operational policy drafts. Review them against your actual business practices and applicable local law before treating them as legal advice.'}</p>
       </footer>
