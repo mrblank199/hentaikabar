@@ -34,15 +34,9 @@ export default function TopUp() {
     { id: 'vip7', label: '7 Days VIP', kind: 'VIP', vip_days: 7, coins: 0, price: settings.vip7_price || '3,000 Ks', featured: false },
     { id: 'vip30', label: '30 Days VIP', kind: 'VIP', vip_days: 30, coins: 0, price: settings.vip30_price || '10,000 Ks', featured: true },
   ]
-  const COIN_PKGS = [
-    { id: 'c20', label: '20 Coins', kind: 'COIN', vip_days: 0, coins: 20, price: settings.coin20_price || '2,000 Ks' },
-    { id: 'c50', label: '50 Coins', kind: 'COIN', vip_days: 0, coins: 50, price: settings.coin50_price || '4,500 Ks' },
-    { id: 'c100', label: '100 Coins', kind: 'COIN', vip_days: 0, coins: 100, price: settings.coin100_price || '8,000 Ks' },
-  ]
-
   const load = useCallback(async () => {
     if (!user) return
-    const { data } = await supabase.from('topup_requests').select('*').eq('user_id', user.id).eq('status', 'PENDING').order('created_at', { ascending: false })
+    const { data } = await supabase.from('topup_requests').select('*').eq('user_id', user.id).eq('kind', 'VIP').eq('status', 'PENDING').order('created_at', { ascending: false })
     setHistory(data || [])
   }, [user])
   useEffect(() => { load() }, [load])
@@ -102,11 +96,10 @@ export default function TopUp() {
   const Card = ({ p }) => (
     <button onClick={() => setPkg(p)} className={`package-card ${pkg?.id === p.id ? 'is-selected' : ''} ${p.featured ? 'is-featured' : ''}`}>
       {p.featured && <span className="package-ribbon">BEST VALUE</span>}
-      <span className="package-icon">{p.kind === 'VIP' ? '♛' : '◈'}</span>
+      <span className="package-icon">♛</span>
       <span className="block text-sm font-black text-white">{t(p.label)}</span>
       <span className="mt-1 block text-sm font-bold text-gold">{p.price}</span>
       {p.kind === 'VIP' && <span className="mt-2 block text-[10px] text-white/45">Full access for {p.vip_days} days</span>}
-      {p.kind === 'COIN' && <span className="mt-2 block text-[10px] text-white/45">For unlocking content</span>}
       <span className="package-select-indicator">{pkg?.id === p.id ? '✓ ' + t('Selected') : t('Select package')}</span>
     </button>
   )
@@ -140,8 +133,6 @@ export default function TopUp() {
       <section className="space-y-3">
         <div><p className="premium-eyebrow">{t('CHOOSE YOUR PLAN')}</p><h2 className="mt-1 text-xl font-black text-white">{t('VIP Packages')}</h2></div>
         <div className="grid gap-3 sm:grid-cols-2">{VIP_PKGS.map(p => <Card key={p.id} p={p}/>)}</div>
-        <div className="pt-3"><p className="premium-eyebrow">{t('ADD TO YOUR BALANCE')}</p><h2 className="mt-1 text-xl font-black text-white">{t('Coin Bundles')}</h2></div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{COIN_PKGS.map(p => <Card key={p.id} p={p}/>)}</div>
       </section>
 
       <section className="payment-panel space-y-4">
