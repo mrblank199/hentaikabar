@@ -14,7 +14,7 @@ function toWorkerVideoUrl(value) {
   try {
     const url = new URL(value)
     if (url.hostname.endsWith('.r2.dev')) {
-      const objectKey = decodeURIComponent(url.pathname.replace(/^\\/+/, ''))
+      const objectKey = decodeURIComponent(url.pathname.replace(/^\/+/, ''))
       return objectKey ? VIDEO_WORKER_URL + '/video/' + encodeURIComponent(objectKey) : value
     }
     if ((url.hostname.endsWith('.workers.dev') || url.hostname === 'hkmm-api.pages.dev') && url.pathname.startsWith('/video/')) {
