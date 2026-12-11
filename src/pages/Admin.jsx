@@ -151,6 +151,7 @@ function ContentTab() {
   const [open, setOpen] = useState(null)
   const [vocabularyOpen, setVocabularyOpen] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('movies').select('*').order('created_at', { ascending: false })
@@ -243,7 +244,15 @@ function ContentTab() {
       </form>
 
       <div className="space-y-2">
-        {list.map((m) => (
+        <input
+          className="input w-full"
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="ကားနာမည် ရှာရန်..."
+          aria-label="Search movies and series"
+        />
+        {list.filter((m) => String(m.title || '').toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase())).map((m) => (
           <div key={m.id} className="bg-card rounded-lg p-3">
             <div className="flex items-center gap-3">
               {m.poster_url && <img src={m.poster_url} alt="" className="h-14 w-10 object-cover rounded" />}
@@ -262,6 +271,9 @@ function ContentTab() {
             {vocabularyOpen === m.id && <VocabularyManager movie={m} />}
           </div>
         ))}
+        {searchQuery.trim() && !list.some((m) => String(m.title || '').toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase())) && (
+          <p className="text-sm text-gray-400 text-center py-4">ရှာတွေ့သောကား မရှိပါ။</p>
+        )}
       </div>
     </div>
   )
