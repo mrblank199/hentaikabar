@@ -13,9 +13,13 @@ function toWorkerVideoUrl(value) {
   if (!value) return value
   try {
     const url = new URL(value)
-    if (url.hostname.endsWith('.r2.dev') || (url.hostname.endsWith('.workers.dev') && url.pathname.startsWith('/video/'))) {
-      const filename = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() || '')
-      return filename ? VIDEO_WORKER_URL + '/video/' + encodeURIComponent(filename) : value
+    if (url.hostname.endsWith('.r2.dev')) {
+      const objectKey = decodeURIComponent(url.pathname.replace(/^\\/+/, ''))
+      return objectKey ? VIDEO_WORKER_URL + '/video/' + encodeURIComponent(objectKey) : value
+    }
+    if ((url.hostname.endsWith('.workers.dev') || url.hostname === 'hkmm-api.pages.dev') && url.pathname.startsWith('/video/')) {
+      const objectKey = decodeURIComponent(url.pathname.slice('/video/'.length))
+      return objectKey ? VIDEO_WORKER_URL + '/video/' + encodeURIComponent(objectKey) : value
     }
     return value
   } catch {
@@ -50,7 +54,7 @@ async function requestSignedWorkerUrl(endpoint, key, accessToken, quality = '480
   if (!response.ok || !data?.signedUrl) {
     const messages = {
       401: 'Please sign in again to download this video.',
-      403: 'You do not have permission to download this video. Unlock it or check your VIP status.',
+      403: 'Active VIP membership is required for this video or download.',
       404: 'The requested video file was not found.',
     }
     throw new Error(messages[response.status] || data?.error || 'Could not create a signed URL.')
