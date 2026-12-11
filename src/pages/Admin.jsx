@@ -4,7 +4,7 @@ import { useSettings, useToast } from '../context/AppContext'
 import { uploadCloudflareVideo } from '../lib/cloudflareStream'
 
 const TABS = ['Manage Content', 'Top-up Requests', 'Movie Requests', 'Site & Ad Settings']
-const EMPTY = { title: '', description: '', poster_url: '', genre: '', content_type: 'MOVIE', url_480p: '', url_1080p: '', download_url: '' }
+const EMPTY = { title: '', description: '', poster_url: '', genre: '', content_type: 'MOVIE', access_type: 'FREE', url_480p: '', url_1080p: '', download_url: '' }
 const EMPTY_EP = { episode_number: 1, title: '', url_480p: '', url_1080p: '', download_url: '' }
 
 /* ---------------- Episodes manager ---------------- */
@@ -213,6 +213,7 @@ function ContentTab() {
         <h3 className="col-span-2 font-semibold">{editId ? 'Edit' : 'Add'} Title</h3>
         <input className="input col-span-2" required placeholder="Title" value={form.title} onChange={set('title')} />
         <select className="input" value={form.content_type} onChange={set('content_type')}><option>MOVIE</option><option>SERIES</option></select>
+        <select className="input" value={form.access_type || 'FREE'} onChange={set('access_type')} aria-label="Content access"><option value="FREE">Free</option><option value="VIP">VIP Exclusive</option></select>
         <input className="input col-span-2" placeholder="Genres (comma separated: Action, Drama)" value={form.genre || ''} onChange={set('genre')} />
         <textarea className="input col-span-2" rows={3} placeholder="Description" value={form.description || ''} onChange={set('description')} />
         <div className="col-span-2">
