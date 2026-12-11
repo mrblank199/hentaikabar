@@ -37,14 +37,14 @@ function getWorkerObjectKey(value) {
   }
 }
 
-async function requestSignedWorkerUrl(endpoint, key, accessToken) {
+async function requestSignedWorkerUrl(endpoint, key, accessToken, quality = '480') {
   const headers = { 'Content-Type': 'application/json' }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
 
   const response = await fetch(VIDEO_WORKER_URL + endpoint, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ key }),
+    body: JSON.stringify({ key, quality }),
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok || !data?.signedUrl) {
@@ -74,7 +74,7 @@ function splitVocabularyExample(value) {
 export default function Watch() {
   const { t } = useLanguage()
   const { id } = useParams()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const { user, vip, openAuth, profile } = useAuth()
   const toast = useToast()
   const { ids, toggle } = useWatchlist()
