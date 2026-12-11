@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSettings, useToast } from '../context/AppContext'
 import { uploadCloudflareVideo } from '../lib/cloudflareStream'
 
-const TABS = ['Manage Content', 'Top-up Requests', 'Movie Requests', 'Site & Ad Settings']
+const TABS = ['Manage Content', 'Top-up Requests', 'Movie Requests', 'Site & Ad Settings', 'Owner Panel']
 const EMPTY = { title: '', description: '', poster_url: '', genre: '', content_type: 'MOVIE', access_type: 'FREE', url_480p: '', url_1080p: '', download_url: '' }
 const EMPTY_EP = { episode_number: 1, title: '', url_480p: '', url_1080p: '', download_url: '' }
 
@@ -387,6 +387,71 @@ function SettingsTab() {
   )
 }
 
+
+/* ---------------- Owner user management ---------------- */
+function OwnerUsersTab() {
+  const toast = useToast()
+  const [users, setUsers] = useState([])
+  const [query, setQuery] = useState('')
+  const [busyId, setBusyId] = useState(null)
+  const [allowed, setAllowed] = useState(false)
+  const load = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    const isOwner = user?.id === '5a798db8-3cbb-4d43-aa6e-f436818dd8a5'
+    setAllowed(isOwner)
+    if (!isOwner) return
+    const { data, error } = await supabase.from('profiles')
+      .select('id,email,is_admin,is_vip,vip_expires_at,created_at')
+      .order('created_at', { ascending: false })
+    if (error) return toast.error(error.message)
+    setUsers(data || [])
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const setAdmin = async (u, value) => {
+    if (!confirm(`${value ? 'Give admin access to' : 'Remove admin access from'} ${u.email || 'this user'}?`)) return
+    setBusyId(u.id)
+    const { error } = await supabase.rpc('owner_set_admin', { p_user_id: u.id, p_is_admin: value })
+    setBusyId(null)
+    if (error) return toast.error(error.message)
+    toast.success(value ? 'Admin access granted' : 'Admin access removed')
+    load()
+  }
+  const revokeVip = async (u) => {
+    if (!confirm(`Remove VIP from ${u.email || 'this user'} now?`)) return
+    setBusyId(u.id)
+    const { error } = await supabase.rpc('owner_revoke_vip', { p_user_id: u.id })
+    setBusyId(null)
+    if (error) return toast.error(error.message)
+    toast.success('VIP removed')
+    load()
+  }
+  if (!allowed) return <p className="text-sm text-red-400">Owner access only.</p>
+  const filtered = users.filter((u) => String(u.email || '').toLowerCase().includes(query.trim().toLowerCase()))
+  return <div className="space-y-3">
+    <input className="input w-full" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="အသုံးပြုသူ Email ရှာရန်..." aria-label="Search users by email" />
+    <p className="text-xs text-gray-400">အသုံးပြုသူ {filtered.length} / {users.length} ဦး</p>
+    {filtered.map((u) => {
+      const activeVip = u.is_vip === true && !!u.vip_expires_at && new Date(u.vip_expires_at).getTime() > Date.now()
+      return <div key={u.id} className="bg-card rounded-lg p-3 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="font-medium text-sm break-all flex-1">{u.email || 'No email'}</p>
+          {activeVip
+            ? <span className="pill bg-amber-500/20 text-amber-300">VIP</span>
+            : <span className="pill bg-white/10 text-gray-400">FREE</span>}
+          {u.is_admin && <span className="pill bg-blue-500/20 text-blue-300">ADMIN</span>}
+        </div>
+        <p className="text-xs text-gray-400">{activeVip ? `VIP ကုန်ဆုံးမည့်ရက်: ${new Date(u.vip_expires_at).toLocaleString()}` : 'VIP မရှိပါ / သက်တမ်းကုန်ပြီး'}</p>
+        <div className="flex flex-wrap gap-2">
+          {u.id !== '5a798db8-3cbb-4d43-aa6e-f436818dd8a5' && <button disabled={busyId === u.id} className="btn-ghost !py-1.5" onClick={() => setAdmin(u, !u.is_admin)}>{u.is_admin ? 'Admin ဖြုတ်ရန်' : 'Admin ပေးရန်'}</button>}
+          {activeVip && u.id !== '5a798db8-3cbb-4d43-aa6e-f436818dd8a5' && <button disabled={busyId === u.id} className="btn-red !py-1.5" onClick={() => revokeVip(u)}>VIP ဖြုတ်ရန်</button>}
+        </div>
+      </div>
+    })}
+    {!filtered.length && <p className="text-sm text-gray-400 text-center py-4">ရှာမတွေ့ပါ။</p>}
+  </div>
+}
+
 export default function Admin() {
   const [tab, setTab] = useState(0)
   return (
@@ -401,6 +466,7 @@ export default function Admin() {
       {tab === 1 && <TopupTab />}
       {tab === 2 && <RequestsTab />}
       {tab === 3 && <SettingsTab />}
+      {tab === 4 && <OwnerUsersTab />}
     </main>
   )
 }
