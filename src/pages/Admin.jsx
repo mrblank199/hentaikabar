@@ -4,8 +4,8 @@ import { useSettings, useToast } from '../context/AppContext'
 import { uploadCloudflareVideo } from '../lib/cloudflareStream'
 
 const TABS = ['Manage Content', 'Top-up Requests', 'Movie Requests', 'Site & Ad Settings']
-const EMPTY = { title: '', description: '', poster_url: '', genre: '', content_type: 'MOVIE', url_480p: '', url_1080p: '', download_url: '', coin_cost: 5 }
-const EMPTY_EP = { episode_number: 1, title: '', url_480p: '', url_1080p: '', download_url: '', coin_cost: 5 }
+const EMPTY = { title: '', description: '', poster_url: '', genre: '', content_type: 'MOVIE', url_480p: '', url_1080p: '', download_url: '' }
+const EMPTY_EP = { episode_number: 1, title: '', url_480p: '', url_1080p: '', download_url: '' }
 
 /* ---------------- Episodes manager ---------------- */
 function Episodes({ series }) {
@@ -19,13 +19,13 @@ function Episodes({ series }) {
   const load = useCallback(async () => {
     const { data } = await supabase.from('episodes').select('*').eq('series_id', series.id).order('episode_number')
     setEps(data || [])
-    setForm((f) => ({ ...EMPTY_EP, episode_number: (data?.length ? Math.max(...data.map((e) => e.episode_number)) : 0) + 1, coin_cost: f.coin_cost }))
+    setForm({ ...EMPTY_EP, episode_number: (data?.length ? Math.max(...data.map((e) => e.episode_number)) : 0) + 1 })
   }, [series.id])
   useEffect(() => { load() }, [load])
 
   const save = async (e) => {
     e.preventDefault()
-    const payload = { ...form, series_id: series.id, episode_number: +form.episode_number, coin_cost: +form.coin_cost }
+    const payload = { ...form, series_id: series.id, episode_number: +form.episode_number }
     let episodeId = editId
     if (editId) {
       const { error } = await supabase.from('episodes').update(payload).eq('id', editId)
@@ -81,7 +81,6 @@ function Episodes({ series }) {
           <input className="input mt-1" type="file" accept="video/*" onChange={(e) => setVideo1080File(e.target.files?.[0] || null)} />
         </label>
         <input className="input" placeholder="Direct Download URL (optional)" value={form.download_url || ''} onChange={set('download_url')} />
-        <input className="input" type="number" min="0" placeholder="Coin cost" value={form.coin_cost} onChange={set('coin_cost')} />
         <button className="btn-red col-span-2">{editId ? 'Update Episode' : 'Add Episode'}</button>
       </form>
     </div>
@@ -176,7 +175,7 @@ function ContentTab() {
       poster_url = supabase.storage.from('posters').getPublicUrl(path).data.publicUrl
     }
     const { id, created_at, views, ...rest } = form
-    const payload = { ...rest, poster_url, coin_cost: +form.coin_cost }
+    const payload = { ...rest, poster_url }
     let movieId = editId
     if (editId) {
       const { error } = await supabase.from('movies').update(payload).eq('id', editId)
@@ -214,7 +213,6 @@ function ContentTab() {
         <h3 className="col-span-2 font-semibold">{editId ? 'Edit' : 'Add'} Title</h3>
         <input className="input col-span-2" required placeholder="Title" value={form.title} onChange={set('title')} />
         <select className="input" value={form.content_type} onChange={set('content_type')}><option>MOVIE</option><option>SERIES</option></select>
-        <input className="input" type="number" min="0" placeholder="Coin cost" value={form.coin_cost} onChange={set('coin_cost')} />
         <input className="input col-span-2" placeholder="Genres (comma separated: Action, Drama)" value={form.genre || ''} onChange={set('genre')} />
         <textarea className="input col-span-2" rows={3} placeholder="Description" value={form.description || ''} onChange={set('description')} />
         <div className="col-span-2">
@@ -285,7 +283,7 @@ function TopupTab() {
   const [list, setList] = useState([])
   const [imgs, setImgs] = useState({})
   const load = useCallback(async () => {
-    const { data } = await supabase.from('topup_requests').select('*, profiles(email)').order('created_at', { ascending: false }).limit(100)
+    const { data } = await supabase.from('topup_requests').select('*, profiles(email)').eq('kind', 'VIP').order('created_at', { ascending: false }).limit(100)
     setList(data || [])
   }, [])
   useEffect(() => { load() }, [load])
@@ -361,7 +359,7 @@ function RequestsTab() {
 }
 
 /* ---------------- Settings ---------------- */
-const KEYS = ['marquee_text', 'banner_ad_title', 'banner_ad_image', 'banner_ad_url', 'telegram_contact', 'kpay_info', 'wave_info', 'vip7_price', 'vip30_price', 'coin20_price', 'coin50_price', 'coin100_price', 'checkin_coins']
+const KEYS = ['marquee_text', 'banner_ad_title', 'banner_ad_image', 'banner_ad_url', 'telegram_contact', 'kpay_info', 'wave_info', 'vip7_price', 'vip30_price']
 function SettingsTab() {
   const toast = useToast()
   const { settings, reloadSettings } = useSettings()
