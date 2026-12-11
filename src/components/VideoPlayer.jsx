@@ -7,17 +7,17 @@ function getExternalEmbedSource(value) {
 
   try {
     const url = new URL(value)
-    const hostname = url.hostname.toLowerCase().replace(/^www\\./, '')
+    const hostname = url.hostname.toLowerCase().replace(/^www\./, '')
 
     if (hostname === 'streamtape.com' || hostname === 'streamtape.to') {
-      const match = url.pathname.match(/^\\/(?:v|e)\\/([a-z0-9_-]+)(?:\\/.*)?$/i)
-      if (match) url.pathname = `/e/${match[1]}`
+      const match = url.pathname.match(/^\/(?:v|e)\/([a-z0-9_-]+)(?:\/.*)?$/i)
+      if (match) url.pathname = '/e/' + match[1]
       return { src: url.toString(), provider: true }
     }
 
     if (hostname === 'voe.sx' || hostname === 'voe.to') {
-      const match = url.pathname.match(/^\\/(?:e\\/)?([a-z0-9]+)\\/?$/i)
-      if (match) url.pathname = `/e/${match[1]}`
+      const match = url.pathname.match(/^\/(?:e\/)?([a-z0-9]+)\/?$/i)
+      if (match) url.pathname = '/e/' + match[1]
       return { src: url.toString(), provider: true }
     }
 
