@@ -2,12 +2,38 @@ import { useEffect, useRef, useState } from 'react'
 import Hls from 'hls.js'
 import { saveProgress, videoKind } from '../lib/utils'
 
+function getExternalEmbedSource(value) {
+  if (typeof value !== 'string' || !value.trim()) return { src: value, provider: false }
+
+  try {
+    const url = new URL(value)
+    const hostname = url.hostname.toLowerCase().replace(/^www\./, '')
+
+    if (hostname === 'streamtape.com' || hostname === 'streamtape.to') {
+      const match = url.pathname.match(/^\/(?:v|e)\/([a-z0-9_-]+)(?:\/.*)?$/i)
+      if (match) url.pathname = '/e/' + match[1]
+      return { src: url.toString(), provider: true }
+    }
+
+    if (hostname === 'voe.sx' || hostname === 'voe.to') {
+      const match = url.pathname.match(/^\/(?:e\/)?([a-z0-9]+)\/?$/i)
+      if (match) url.pathname = '/e/' + match[1]
+      return { src: url.toString(), provider: true }
+    }
+
+    return { src: value, provider: false }
+  } catch {
+    return { src: value, provider: false }
+  }
+}
+
 /** Direct MP4/HLS player with resume, seek shortcuts, speed and fullscreen. */
 export default function VideoPlayer({ src, movieId, epId, startTime = 0 }) {
   const ref = useRef(null)
   const lastTap = useRef({ side: '', at: 0 })
   const [speed, setSpeed] = useState(1)
   const kind = videoKind(src)
+  const embed = kind === 'iframe' ? getExternalEmbedSource(src) : { src, provider: false }
 
   useEffect(() => {
     const v = ref.current
@@ -57,7 +83,7 @@ export default function VideoPlayer({ src, movieId, epId, startTime = 0 }) {
 
   if (!src) return <div className="aspect-video bg-card flex items-center justify-center text-gray-400 rounded-xl">No video available</div>
   if (kind === 'iframe') {
-    return <div className="aspect-video bg-black rounded-xl overflow-hidden"><iframe src={src} title="player" className="h-full w-full" allowFullScreen allow="autoplay; fullscreen; picture-in-picture" referrerPolicy="no-referrer" /></div>
+    return <div className="aspect-video bg-black rounded-xl overflow-hidden"><iframe src={embed.src} title="External video player" className="h-full w-full" allowFullScreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerPolicy={embed.provider ? 'strict-origin-when-cross-origin' : 'no-referrer'} /></div>
   }
   return (
     <div className="relative aspect-video bg-black rounded-xl overflow-hidden group" onContextMenu={(e) => e.preventDefault()}>
