@@ -22,7 +22,6 @@ export default function MovieCard({ movie, progress }) {
   const genres = parseGenres(movie.genre).slice(0, 2)
   const isSeries = movie.content_type === 'SERIES'
   const views = Number(movie.views) || 0
-  const coins = Math.max(0, Number(movie.coin_cost) || 0)
 
   return (
     <article className="movie-card group">
@@ -55,7 +54,7 @@ export default function MovieCard({ movie, progress }) {
         </div>
         <div className="movie-card-details">
           <span className="movie-card-views">{views.toLocaleString()} {t('views')}</span>
-          <span className="movie-card-cost">{coins} 🪙</span>
+          <span className={`movie-card-access ${String(movie.access_type || (Number(movie.coin_cost) > 0 ? 'VIP' : 'FREE')).toUpperCase() === 'VIP' ? 'is-vip' : 'is-free'}`}>{String(movie.access_type || (Number(movie.coin_cost) > 0 ? 'VIP' : 'FREE')).toUpperCase() === 'VIP' ? 'VIP Exclusive' : 'Free'}</span>
         </div>
       </div>
     </article>
