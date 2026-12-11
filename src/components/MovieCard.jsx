@@ -54,7 +54,7 @@ export default function MovieCard({ movie, progress }) {
         </div>
         <div className="movie-card-details">
           <span className="movie-card-views">{views.toLocaleString()} {t('views')}</span>
-          <span className={`movie-card-access ${String(movie.access_type || (Number(movie.coin_cost) > 0 ? 'VIP' : 'FREE')).toUpperCase() === 'VIP' ? 'is-vip' : 'is-free'}`}>{String(movie.access_type || (Number(movie.coin_cost) > 0 ? 'VIP' : 'FREE')).toUpperCase() === 'VIP' ? 'VIP Exclusive' : 'Free'}</span>
+          <span className={`movie-card-cost ${String(movie.access_type || (Number(movie.coin_cost) > 0 ? 'VIP' : 'FREE')).toUpperCase() === 'VIP' ? 'is-vip' : 'is-free'}`}>{String(movie.access_type || (Number(movie.coin_cost) > 0 ? 'VIP' : 'FREE')).toUpperCase() === 'VIP' ? 'VIP Exclusive' : 'Free'}</span>
         </div>
       </div>
     </article>
