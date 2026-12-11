@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 const ALLOWED_ORIGINS = new Set([
   "https://hentaikabar.vercel.app",
   "https://hentaikabar-git-feature-cloudflare-streaming-mrblank199.vercel.app",
+  "http://localhost:5173",
 ]);
 
 const BASE_CORS_HEADERS = {
@@ -144,7 +145,6 @@ Deno.serve(async (req: Request) => {
 
       let source: string | null = null;
       let downloadUrl: string | null = null;
-      let coinsCharged = 0;
 
       if (quality === "1080") {
         const { data: authData, error: authError } = await userClient.auth.getUser();
@@ -162,7 +162,6 @@ Deno.serve(async (req: Request) => {
 
         source = data?.stream_url || null;
         downloadUrl = data?.download_url || null;
-        coinsCharged = Number(data?.coins_charged) || 0;
       } else {
         const table = isEpisode ? "public_episodes" : "public_movies";
         const { data, error } = await userClient
@@ -187,7 +186,6 @@ Deno.serve(async (req: Request) => {
         return json({
           stream_url: source,
           download_url: downloadUrl,
-          coins_charged: coinsCharged,
         }, 200, origin);
       }
 
@@ -213,7 +211,6 @@ Deno.serve(async (req: Request) => {
       return json({
         stream_url: streamUrl,
         download_url: downloadUrl,
-        coins_charged: coinsCharged,
       }, 200, origin);
     }
 
