@@ -1,12 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { useAuth, useSettings, useToast, useLanguage } from '../context/AppContext'
-import { fmtDate, todayYangon, vipDaysLeft } from '../lib/utils'
+import { useAuth, useToast, useLanguage } from '../context/AppContext'
+import { fmtDate, vipDaysLeft } from '../lib/utils'
 
 export default function Navbar() {
-  const { user, profile, vip, isAdmin, openAuth, signOut, refreshProfile } = useAuth()
-  const { settings } = useSettings()
+  const { user, profile, vip, isAdmin, openAuth, signOut } = useAuth()
   const { language, setLanguage, t } = useLanguage()
   const toast = useToast()
   const navigate = useNavigate()
@@ -14,12 +12,8 @@ export default function Navbar() {
   const [params, setParams] = useSearchParams()
   const [showProfile, setShowProfile] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  const [busy, setBusy] = useState(false)
   const menuRef = useRef(null)
   const q = params.get('q') || ''
-  const checkedIn = profile?.last_checkin_date === todayYangon()
-  const checkinReward = Number(settings?.checkin_coins) || 1
-
   useEffect(() => {
     const close = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) setShowProfile(false)
@@ -36,16 +30,6 @@ export default function Navbar() {
     const next = value ? `/browse?q=${encodeURIComponent(value)}` : '/browse'
     if (location.pathname !== '/browse') navigate(next)
     else setParams(value ? { q: value } : {}, { replace: true })
-  }
-
-  const checkin = async () => {
-    if (busy || checkedIn) return
-    setBusy(true)
-    const { data, error } = await supabase.rpc('daily_checkin')
-    setBusy(false)
-    if (error) toast.error(error.message.includes('ALREADY') ? 'Already checked in today' : error.message)
-    else toast.success(`+${data ?? checkinReward} Coin · Come back tomorrow`)
-    await refreshProfile()
   }
 
   const navClass = (path) => location.pathname === path ? 'premium-nav-link is-active' : 'premium-nav-link'
@@ -68,9 +52,7 @@ export default function Navbar() {
         </div>
         <div className="site-account ml-auto flex items-center gap-1.5 sm:gap-2 text-xs">
           {user ? <>
-            <button onClick={checkin} disabled={checkedIn || busy} className="header-action checkin-action disabled:opacity-60">{checkedIn ? t('Checked in today') : `+${checkinReward} coin`}</button>
             {vip ? <span className="header-action vip-status">VIP · {vipDaysLeft(profile)}d</span> : <Link to="/topup" className="header-action vip-cta">{t('Get VIP')}</Link>}
-            <Link to="/topup" className="header-action coin-status">{profile?.coins ?? 0} coins</Link>
             <div className="relative" ref={menuRef}>
               <button onClick={() => { setShowProfile((value) => !value); setShowSettings(false) }} className="header-action profile-trigger" aria-expanded={showProfile} aria-label={t('Account menu')}>
                 <span className="profile-avatar">{user.email?.slice(0, 1).toUpperCase()}</span><span className="hidden sm:inline max-w-[100px] truncate">{user.email?.split('@')[0]}</span><span className="text-[9px] text-white/40">⌄</span>
@@ -107,13 +89,10 @@ export default function Navbar() {
                   </div>}
                 </div>
                 <div className="space-y-2 py-3 text-gray-300">
-                  <div className="flex justify-between"><span>{t('Coin balance')}</span><b className="text-gold">{profile?.coins ?? 0}</b></div>
                   {vip && profile?.vip_expires_at && <div className="flex justify-between"><span>{t('VIP expires')}</span><b className="text-white">{fmtDate(profile.vip_expires_at)}</b></div>}
-                  <div className="flex justify-between"><span>{t('Daily check-in')}</span><b>{checkedIn ? t('Done') : `+${checkinReward} coin`}</b></div>
                 </div>
                 <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
-                  <Link to="/topup" onClick={() => setShowProfile(false)} className="profile-menu-primary">{vip ? t('Extend VIP / Buy coins') : t('Upgrade membership')}</Link>
-                  <button onClick={() => { setShowProfile(false); checkin() }} disabled={checkedIn || busy} className="rounded-xl border border-white/10 bg-white/[.06] px-3 py-2.5 text-center font-bold text-white disabled:opacity-50">{checkedIn ? 'Checked in today' : `Claim ${checkinReward} free coin`}</button>
+                  <Link to="/topup" onClick={() => setShowProfile(false)} className="profile-menu-primary">{vip ? t('Extend VIP') : t('Upgrade membership')}</Link>
                   {isAdmin && <Link to="/admin" onClick={() => setShowProfile(false)} className="rounded-xl border border-white/10 bg-white/[.06] px-3 py-2.5 text-center font-bold text-white">{t('Admin dashboard')}</Link>}
                   <button onClick={() => { setShowProfile(false); signOut() }} className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-red-300">{t('Log out')}</button>
                 </div>

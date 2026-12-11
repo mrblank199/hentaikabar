@@ -5,7 +5,6 @@ import { useAuth, useToast, useWatchlist } from '../context/AppContext'
 import { getProgressMap, parseGenres } from '../lib/utils'
 import VideoPlayer from '../components/VideoPlayer'
 import BannerAd from '../components/BannerAd'
-import Modal from '../components/Modal'
 import { useLanguage } from '../context/AppContext'
 
 const VIDEO_WORKER_URL = 'https://hkmm-api.pages.dev'
@@ -14,9 +13,13 @@ function toWorkerVideoUrl(value) {
   if (!value) return value
   try {
     const url = new URL(value)
-    if (url.hostname.endsWith('.r2.dev') || (url.hostname.endsWith('.workers.dev') && url.pathname.startsWith('/video/'))) {
-      const filename = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() || '')
-      return filename ? VIDEO_WORKER_URL + '/video/' + encodeURIComponent(filename) : value
+    if (url.hostname.endsWith('.r2.dev')) {
+      const objectKey = decodeURIComponent(url.pathname.replace(/^\/+/, ''))
+      return objectKey ? VIDEO_WORKER_URL + '/video/' + encodeURIComponent(objectKey) : value
+    }
+    if ((url.hostname.endsWith('.workers.dev') || url.hostname === 'hkmm-api.pages.dev') && url.pathname.startsWith('/video/')) {
+      const objectKey = decodeURIComponent(url.pathname.slice('/video/'.length))
+      return objectKey ? VIDEO_WORKER_URL + '/video/' + encodeURIComponent(objectKey) : value
     }
     return value
   } catch {
@@ -38,20 +41,20 @@ function getWorkerObjectKey(value) {
   }
 }
 
-async function requestSignedWorkerUrl(endpoint, key, accessToken) {
+async function requestSignedWorkerUrl(endpoint, key, accessToken, quality = '480') {
   const headers = { 'Content-Type': 'application/json' }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
 
   const response = await fetch(VIDEO_WORKER_URL + endpoint, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ key }),
+    body: JSON.stringify({ key, quality }),
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok || !data?.signedUrl) {
     const messages = {
       401: 'Please sign in again to download this video.',
-      403: 'You do not have permission to download this video. Unlock it or check your VIP status.',
+      403: 'Active VIP membership is required for this video or download.',
       404: 'The requested video file was not found.',
     }
     throw new Error(messages[response.status] || data?.error || 'Could not create a signed URL.')
@@ -75,8 +78,8 @@ function splitVocabularyExample(value) {
 export default function Watch() {
   const { t } = useLanguage()
   const { id } = useParams()
-  const [params, setParams] = useSearchParams()
-  const { user, vip, openAuth, refreshProfile, profile } = useAuth()
+  const [params] = useSearchParams()
+  const { user, vip, openAuth, profile } = useAuth()
   const toast = useToast()
   const { ids, toggle } = useWatchlist()
   const [movie, setMovie] = useState(null)
@@ -86,9 +89,10 @@ export default function Watch() {
   const [quality, setQuality] = useState('480')
   const [url480, setUrl480] = useState(null)
   const [url1080, setUrl1080] = useState(null)
-  const [modal, setModal] = useState(null)
   const [missing, setMissing] = useState(false)
   const [unlocking, setUnlocking] = useState(false)
+  const [vipAccess, setVipAccess] = useState(null)
+  const [vipFallback, setVipFallback] = useState(false)
   const startRef = useRef(0)
   const viewRequestsRef = useRef(new Set())
   const isCheckingVip = Boolean(user && !profile)
@@ -217,43 +221,48 @@ export default function Watch() {
     startRef.current = p && (!isSeries || p.epId === epId) ? p.time || 0 : 0
   }, [id, epId, isSeries])
 
-  // One server-side coin unlock grants both 1080p streaming and download for this content.
-  const unlock1080 = async () => {
+  const requestVip1080 = async () => {
     if (!user) {
       openAuth('login')
       return null
     }
-    if (!target) return null
+    if (!vip) {
+      toast.info('Upgrade to VIP to watch and download in 1080p.')
+      return null
+    }
+    if (!target?.has_1080p) return null
 
-    let data = null
-    let error = null
     let result = null
+    let error = null
+
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const response = await supabase.functions.invoke('streaming', {
         body: { action: 'playback', target_id: target.id, is_episode: isSeries, quality: '1080' },
       })
-      data = response.data
+      result = response.data
       error = response.error
-      result = data
+
       if (error?.context && typeof error.context.clone === 'function') {
-        try { result = await error.context.clone().json() } catch { /* use SDK error below */ }
+        try { result = await error.context.clone().json() } catch {
+          // Use the SDK response when no JSON body is available.
+        }
       }
+
       const processing = result?.error === 'VIDEO_PROCESSING' || error?.context?.status === 425
       if (!processing) break
       await new Promise((resolve) => window.setTimeout(resolve, 3000))
     }
+
     if (error || result?.error || !result?.stream_url) {
       const message = result?.error || error?.message || 'Playback request failed'
       if (message.includes('NOT_AUTHENTICATED')) openAuth('login')
-      else if (message.includes('COINS_INSUFFICIENT')) { await refreshProfile(); setModal('coins') }
-      else if (message.includes('NO_1080P_AVAILABLE')) toast.info('1080p is not available for this title yet.')
+      else if (message.includes('NO_1080P_AVAILABLE')) setVipFallback(true)
       else if (message.includes('VIDEO_PROCESSING')) toast.info('Video is still processing. Please try again shortly.')
-      else { console.error('1080p unlock failed:', error || message); toast.error('Could not unlock 1080p. Please try again.') }
+      else {
+        console.error('VIP 1080p access failed:', error || message)
+        toast.error('Could not load VIP 1080p. Please try again.')
+      }
       return null
-    }
-    if (Number(result?.coins_charged) > 0) {
-      await refreshProfile()
-      toast.success('1080p unlocked. ' + result.coins_charged + ' coin(s) used.')
     }
     return result
   }
@@ -263,34 +272,73 @@ export default function Watch() {
       setQuality('480')
       return
     }
+    if (!vip) {
+      if (!silent) toast.info('Upgrade to VIP to watch 1080p.')
+      return
+    }
     if (unlocking || !target) return
     if (!target.has_1080p) {
-      if (!silent) toast.info('1080p is not available for this title yet.')
+      setQuality('480')
+      setVipFallback(true)
       return
     }
 
     setUnlocking(true)
     try {
-      const access = await unlock1080()
-      if (!access?.stream_url) return
-      setUrl1080(toWorkerVideoUrl(access.stream_url))
+      const access = await requestVip1080()
+      if (!access?.stream_url) {
+        setQuality('480')
+        setVipFallback(true)
+        return
+      }
+
+      const workerVideoUrl = toWorkerVideoUrl(access.stream_url)
+      const workerKey = getWorkerObjectKey(workerVideoUrl)
+      let signedVideoUrl = workerVideoUrl
+
+      if (workerKey) {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session?.access_token) throw new Error('Please sign in again to watch VIP 1080p.')
+        signedVideoUrl = await requestSignedWorkerUrl('/sign-playback', workerKey, session.access_token, '1080')
+      }
+
+      setVipAccess(access)
+      setUrl1080(signedVideoUrl)
+      setVipFallback(false)
       setQuality('1080')
+    } catch (playbackError) {
+      console.error('Signed VIP playback failed:', playbackError)
+      toast.error(playbackError?.message || 'Could not load VIP 1080p.')
+      setQuality('480')
+      setVipFallback(true)
     } finally {
       setUnlocking(false)
     }
   }
 
   useEffect(() => {
-    if (!target || !profile || unlocking || params.get('q') !== '1080') return
-    selectQuality('1080', true)
-    setParams({}, { replace: true })
-  }, [target?.id, profile?.id]) // eslint-disable-line
+    if (!target || isCheckingVip) return
+    setVipFallback(false)
+    setVipAccess(null)
+    if (vip) {
+      if (target.has_1080p) selectQuality('1080', true)
+      else {
+        setQuality('480')
+        setVipFallback(true)
+      }
+    } else {
+      setQuality('480')
+      setUrl1080(null)
+    }
+  }, [target?.id, profile?.id, vip]) // eslint-disable-line
 
   const changeEpisode = (e) => {
     setEpId(e.id)
-    setQuality('480')
+    setQuality(vip ? '1080' : '480')
     setUrl1080(null)
     setUrl480(null)
+    setVipAccess(null)
+    setVipFallback(false)
   }
 
   const download = async () => {
@@ -298,19 +346,17 @@ export default function Watch() {
       openAuth('login')
       return
     }
+    if (!vip) {
+      toast.info('Upgrade to VIP to download 1080p.')
+      return
+    }
     if (!target || !target.has_download || unlocking) return
 
-    // Open the tab synchronously from the click so mobile browsers do not block it
-    // after the asynchronous coin/VIP authorization request completes.
     const downloadTab = window.open('about:blank', '_blank')
     setUnlocking(true)
     try {
-      const access = await unlock1080()
-      if (!access) {
-        downloadTab?.close()
-        return
-      }
-      if (!access.download_url) {
+      const access = vipAccess || await requestVip1080()
+      if (!access?.download_url) {
         downloadTab?.close()
         toast.info('1080p download is not available for this title yet.')
         return
@@ -334,7 +380,7 @@ export default function Watch() {
       }
     } catch (downloadError) {
       downloadTab?.close()
-      console.error('Signed download failed:', downloadError)
+      console.error('Signed VIP download failed:', downloadError)
       toast.error(downloadError?.message || 'Could not start the download. Please try again.')
     } finally {
       setUnlocking(false)
@@ -354,7 +400,6 @@ export default function Watch() {
 
   const src = quality === '1080' ? url1080 : url480
   const has1080 = target?.has_1080p
-  const coinCost = Math.max(0, Number(target?.coin_cost) || 0)
 
   return (
     <main className="w-full min-w-0 max-w-5xl mx-auto px-3 py-3 space-y-4 overflow-x-clip">
@@ -362,16 +407,25 @@ export default function Watch() {
         <VideoPlayer key={(target?.id || '') + '-' + quality} src={src} movieId={movie.id} epId={isSeries ? target?.id : null} startTime={startRef.current} />
       </div>
 
-      <div className="flex gap-2 flex-wrap">
-        <button onClick={() => selectQuality('480')} className={'pill !px-4 !py-1.5 ' + (quality === '480' ? 'bg-pink' : 'bg-white/10')}>{t('480p Free')}</button>
-        <button
-          onClick={() => selectQuality('1080')}
-          disabled={!has1080 || unlocking}
-          className={'pill !px-4 !py-1.5 ' + (quality === '1080' ? 'bg-gold text-black' : 'bg-gold/15 text-gold') + ' disabled:opacity-50'}
-        >
-          {unlocking ? t('Unlocking…') : vip ? '1080p VIP Free 👑' : '1080p • ' + coinCost + ' Coins'}
-        </button>
-      </div>
+      {!isCheckingVip && (
+        vip ? (
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => selectQuality('1080')}
+              disabled={!has1080 || unlocking}
+              className={'pill !px-4 !py-1.5 ' + (quality === '1080' ? 'bg-gold text-black' : 'bg-gold/15 text-gold') + ' disabled:opacity-50'}
+            >
+              {unlocking ? t('Loading…') : '1080p VIP 👑'}
+            </button>
+            {vipFallback && <span className="text-xs text-gray-400">1080p unavailable for this title. Playing 480p fallback.</span>}
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="pill !px-4 !py-1.5 bg-pink">480p Free</span>
+            <Link to="/topup" className="text-xs font-semibold text-gold hover:underline">Upgrade to VIP for 1080p</Link>
+          </div>
+        )
+      )}
 
       {!vip && !isCheckingVip && <BannerAd isVip={vip} loading={isCheckingVip} />}
 
@@ -412,20 +466,17 @@ export default function Watch() {
         <div className="flex gap-2 flex-wrap">
           <button onClick={() => toggle(movie.id)} className="btn-ghost">{ids.has(movie.id) ? '❤️ ' + t('Saved') : '🤍 ' + t('Save to Watchlist')}</button>
           {target?.has_download && (
-            <button onClick={download} disabled={unlocking} className="btn-gold disabled:opacity-50">
-              {unlocking ? 'Unlocking…' : vip ? '⬇ Download 1080p (VIP Free 👑)' : '⬇ Download 1080p (' + coinCost + ' Coins)'}
-            </button>
+            vip ? (
+              <button onClick={download} disabled={unlocking} className="btn-gold disabled:opacity-50">
+                {unlocking ? 'Preparing…' : '⬇ Download 1080p (VIP 👑)'}
+              </button>
+            ) : (
+              <Link to="/topup" className="btn-gold">⬇ Upgrade to VIP to Download</Link>
+            )
           )}
         </div>
       </section>
 
-      <Modal open={modal === 'coins'} onClose={() => setModal(null)} title={t('Not enough coins 🪙')}>
-        <p className="text-sm text-gray-300 mb-2">
-          1080p streaming and download share one unlock. This title needs {coinCost} coin(s); your current balance is {Number(profile?.coins) || 0}.
-        </p>
-        <p className="text-xs text-gray-400 mb-4">You only pay once for this movie or episode. After unlocking, both 1080p streaming and download are available without paying again.</p>
-        <Link to="/topup" onClick={() => setModal(null)} className="btn-gold w-full">{t('Buy Coins')}</Link>
-      </Modal>
     </main>
   )
 }
