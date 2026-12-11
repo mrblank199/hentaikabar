@@ -31,8 +31,8 @@ export default function TopUp() {
   const [history, setHistory] = useState([])
 
   const VIP_PKGS = [
-    { id: 'vip7', label: '7 Days VIP', kind: 'VIP', vip_days: 7, coins: 0, price: settings.vip7_price || '3,000 Ks', featured: false },
-    { id: 'vip30', label: '30 Days VIP', kind: 'VIP', vip_days: 30, coins: 0, price: settings.vip30_price || '10,000 Ks', featured: true },
+    { id: 'vip7', label: '7 Days VIP', kind: 'VIP', vip_days: 7, price: settings.vip7_price || '3,000 Ks', featured: false },
+    { id: 'vip30', label: '30 Days VIP', kind: 'VIP', vip_days: 30, price: settings.vip30_price || '10,000 Ks', featured: true },
   ]
   const load = useCallback(async () => {
     if (!user) return
@@ -69,7 +69,6 @@ export default function TopUp() {
         user_id: user.id,
         kind: pkg.kind,
         package_label: pkg.label,
-        coins: pkg.coins,
         vip_days: pkg.vip_days,
         price: pkg.price,
         receipt_path: path,
