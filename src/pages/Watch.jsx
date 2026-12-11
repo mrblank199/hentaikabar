@@ -62,9 +62,9 @@ async function requestSignedWorkerUrl(endpoint, key, accessToken, quality = '480
   return data.signedUrl
 }
 
-async function getSignedVideoUrl(fileKey) {
+async function getSignedVideoUrl(fileKey, accessToken, quality = '480') {
   if (!fileKey) return ''
-  return requestSignedWorkerUrl('/sign-playback', fileKey)
+  return requestSignedWorkerUrl('/sign-playback', fileKey, accessToken, quality)
 }
 
 function splitVocabularyExample(value) {
@@ -164,18 +164,26 @@ export default function Watch() {
   const isSeries = movie?.content_type === 'SERIES'
   const target = isSeries ? episodes.find((e) => e.id === epId) : movie
 
+  const isVipContent = String(target?.access_type || movie?.access_type || 'FREE').toUpperCase() === 'VIP'
+
   useEffect(() => {
     let active = true
     const source = toWorkerVideoUrl(target?.url_480p)
-    if (!source) { setUrl480(null); return }
     setUrl480(null)
+    if (!source || (isVipContent && !vip)) return () => { active = false }
 
     if (!source.startsWith('cfstream:')) {
       const loadSignedPlayback = async () => {
         try {
           const workerKey = getWorkerObjectKey(source)
           if (workerKey) {
-            const signedUrl = await getSignedVideoUrl(workerKey)
+            let accessToken
+            if (isVipContent) {
+              const { data: { session } } = await supabase.auth.getSession()
+              accessToken = session?.access_token
+              if (!accessToken) throw new Error('Please sign in to watch this VIP title.')
+            }
+            const signedUrl = await getSignedVideoUrl(workerKey, accessToken, '480')
             if (active) setUrl480(signedUrl)
           } else if (active) {
             setUrl480(source)
@@ -214,7 +222,7 @@ export default function Watch() {
     }
     loadPlayback()
     return () => { active = false }
-  }, [target?.id, target?.url_480p, isSeries])
+  }, [target?.id, target?.url_480p, target?.access_type, movie?.access_type, isSeries, vip])
 
   useEffect(() => {
     const p = getProgressMap()[id]
@@ -269,6 +277,10 @@ export default function Watch() {
 
   const selectQuality = async (q, silent = false) => {
     if (q === '480') {
+      if (isVipContent && !vip) {
+        if (!silent) toast.info('This title is VIP Exclusive. Upgrade to VIP to watch.')
+        return
+      }
       setQuality('480')
       return
     }
@@ -400,14 +412,21 @@ export default function Watch() {
 
   const src = quality === '1080' ? url1080 : url480
   const has1080 = target?.has_1080p
+  const canWatch = !isVipContent || vip
 
   return (
     <main className="w-full min-w-0 max-w-5xl mx-auto px-3 py-3 space-y-4 overflow-x-clip">
       <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl" onContextMenu={(e) => e.preventDefault()}>
-        <VideoPlayer key={(target?.id || '') + '-' + quality} src={src} movieId={movie.id} epId={isSeries ? target?.id : null} startTime={startRef.current} />
+        {canWatch
+          ? <VideoPlayer key={(target?.id || '') + '-' + quality} src={src} movieId={movie.id} epId={isSeries ? target?.id : null} startTime={startRef.current} />
+          : <div className="aspect-video flex flex-col items-center justify-center gap-3 bg-black/40 text-center p-6">
+              <p className="text-lg font-semibold text-gold">👑 VIP Exclusive</p>
+              <p className="text-sm text-gray-300">ဒီကားကို Active VIP အဖွဲ့ဝင်များသာ ကြည့်ရှုနိုင်ပါတယ်။</p>
+              <Link to="/topup" className="btn-gold">Upgrade to VIP</Link>
+            </div>}
       </div>
 
-      {!isCheckingVip && (
+      {canWatch && !isCheckingVip && (
         vip ? (
           <div className="flex items-center gap-2 flex-wrap">
             <button
